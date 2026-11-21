@@ -12,6 +12,8 @@ import {
   listUsersController,
   updateMyProfileController,
   updateUserStatusController,
+  listMyBookingsController,
+  requestMyBookingCancellationController,
 } from "./users.controller.js";
 
 const router = Router();
@@ -21,6 +23,8 @@ router.use(authenticate);
 
 // Current user's profile
 router.get("/me", getMyProfileController);
+router.get("/me/bookings", listMyBookingsController);
+router.post("/me/bookings/:bookingId/cancellation", requestMyBookingCancellationController);
 router.patch("/me", updateMyProfileController);
 router.patch("/me/password", changeMyPasswordController);
 

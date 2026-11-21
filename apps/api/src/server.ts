@@ -8,6 +8,7 @@ import {
   disconnectDatabase,
 } from "./config/database.js";
 import { logger } from "./common/middleware/request-logger.js";
+import { startTripStatusScheduler, stopTripStatusScheduler } from "./modules/trips/trip-status-scheduler.js";
 
 let server: Server | undefined;
 let isShuttingDown = false;
@@ -20,6 +21,7 @@ async function shutdown(reason: string): Promise<void> {
   logger.info({ reason }, "Shutting down API");
 
   try {
+    stopTripStatusScheduler();
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server!.close((error) => {
@@ -42,6 +44,7 @@ async function shutdown(reason: string): Promise<void> {
 async function bootstrap(): Promise<void> {
   try {
     await connectDatabase();
+    startTripStatusScheduler();
 
     server = app.listen(env.PORT, () => {
       logger.info(

@@ -26,7 +26,7 @@ const templateFareSchema = z.object({
   fromStopIndex: z.number().int().min(0),
   toStopIndex: z.number().int().min(1),
   amount: z.number().positive().max(999999999),
-  currency: z.string().trim().length(3).default("INR").transform((v) => v.toUpperCase()),
+  currency: z.string().trim().length(3).default("CAD").transform((v) => v.toUpperCase()),
   seatType: seatTypeSchema.optional().nullable(),
 });
 
@@ -40,9 +40,11 @@ const templateFields = {
   startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   endsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
   departureTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-  timeZone: z.string().trim().min(1).max(100).default("Asia/Kolkata"),
+  arrivalTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  arrivalDayOffset: z.number().int().min(0).max(7),
+  timeZone: z.string().trim().min(1).max(100).default("America/Toronto"),
   durationMinutes: z.number().int().min(1).max(10080),
-  defaultCurrency: z.string().trim().length(3).default("INR").transform((v) => v.toUpperCase()),
+  defaultCurrency: z.string().trim().length(3).default("CAD").transform((v) => v.toUpperCase()),
   stops: z.array(templateStopSchema).min(2).max(100),
   fares: z.array(templateFareSchema).min(1).max(500),
 };
@@ -97,6 +99,24 @@ const validateTemplate = (
         code: "custom",
         path: ["timeZone"],
         message: "Invalid IANA timezone",
+      });
+    }
+  }
+
+  if (
+    data.departureTime && data.arrivalTime &&
+    data.arrivalDayOffset !== undefined && data.durationMinutes !== undefined
+  ) {
+    const minutes = (time: string) => {
+      const parts = time.split(":");
+      return Number(parts[0] ?? 0) * 60 + Number(parts[1] ?? 0);
+    };
+    const calculatedDuration = data.arrivalDayOffset * 1440 + minutes(data.arrivalTime) - minutes(data.departureTime);
+    if (calculatedDuration <= 0 || calculatedDuration !== data.durationMinutes) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["arrivalTime"],
+        message: "Arrival time and day must match the journey duration",
       });
     }
   }
@@ -191,6 +211,8 @@ export const updateTripTemplateSchema = z
     startsOn: templateFields.startsOn.optional(),
     endsOn: templateFields.endsOn,
     departureTime: templateFields.departureTime.optional(),
+    arrivalTime: templateFields.arrivalTime.optional(),
+    arrivalDayOffset: templateFields.arrivalDayOffset.optional(),
     timeZone: templateFields.timeZone.optional(),
     durationMinutes: templateFields.durationMinutes.optional(),
     defaultCurrency: templateFields.defaultCurrency.optional(),
@@ -223,6 +245,7 @@ export const templateListSchema = z.object({
   vehicleId: z.string().uuid().optional(),
   routeId: z.string().uuid().optional(),
   status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]).optional(),
+  recurrenceType: recurrenceSchema.optional(),
 });
 
 export const generateTripsSchema = z.object({

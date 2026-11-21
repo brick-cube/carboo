@@ -9,6 +9,7 @@ import {
   getTripController,
   listTripsController,
   updateTripStatusController,
+  updateTripDetailsController,
 } from "./trips.controller.js";
 
 const router = Router();
@@ -18,6 +19,7 @@ router.use(authenticate, authorize(UserRole.ADMIN));
 router.post("/", createTripController);
 router.get("/", listTripsController);
 router.get("/:id", getTripController);
+router.patch("/:id", updateTripDetailsController);
 router.patch("/:id/status", updateTripStatusController);
 
 export default router;

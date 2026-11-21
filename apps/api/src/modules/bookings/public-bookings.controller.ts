@@ -1,0 +1,39 @@
+import type { Request, Response } from "express";
+import { z } from "zod";
+import { asyncHandler } from "../../common/utils/async-handler.js";
+import { createGuestSeatHold, materializePublicTrip } from "./public-bookings.service.js";
+import { createStripeCheckout, getCheckoutStatus, handleStripeWebhook } from "./public-payments.service.js";
+
+const materializeSchema = z.object({ templateId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
+const holdSchema = z.object({
+  tripId: z.string().uuid(), seatIds: z.array(z.string().uuid()).min(1).max(8),
+  fromStopIndex: z.number().int().min(0), toStopIndex: z.number().int().min(1),
+  customerName: z.string().trim().min(2).max(100), customerEmail: z.string().trim().email().max(255), customerPhone: z.string().trim().max(25).optional(),
+});
+
+export const materializeTripController = asyncHandler(async (req: Request, res: Response) => {
+  const input = materializeSchema.parse(req.body);
+  res.status(201).json({ success: true, data: await materializePublicTrip(input.templateId, input.date) });
+});
+
+export const createSeatHoldController = asyncHandler(async (req: Request, res: Response) => {
+  const input = holdSchema.parse(req.body);
+  const userId = req.auth?.user.id;
+  res.status(201).json({ success: true, data: await createGuestSeatHold({ ...input, ...(userId ? { userId } : {}) }) });
+});
+
+export const createCheckoutController = asyncHandler(async (req: Request, res: Response) => {
+  const bookingId = z.string().uuid().parse(req.params.bookingId);
+  res.json({ success: true, data: await createStripeCheckout(bookingId) });
+});
+
+export const checkoutStatusController = asyncHandler(async (req: Request, res: Response) => {
+  const sessionId = z.string().min(1).max(255).parse(req.query.session_id);
+  res.json({ success: true, data: await getCheckoutStatus(sessionId) });
+});
+
+export const stripeWebhookController = asyncHandler(async (req: Request, res: Response) => {
+  if (!Buffer.isBuffer(req.body)) throw new Error("Stripe webhook requires a raw body");
+  await handleStripeWebhook(req.body, req.header("stripe-signature"));
+  res.json({ received: true });
+});

@@ -53,6 +53,9 @@ export const listTripTemplatesController = asyncHandler(
                 : {}),
             ...(query.routeId !== undefined ? { routeId: query.routeId } : {}),
             ...(query.status !== undefined ? { status: query.status } : {}),
+            ...(query.recurrenceType !== undefined
+                ? { recurrenceType: query.recurrenceType }
+                : {}),
         });
 
         res.status(200).json({

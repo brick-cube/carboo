@@ -19,6 +19,8 @@ import {
     updateProfile,
     updateUserStatus,
 } from "./users.service.js";
+import { listMyBookings, requestBookingCancellation } from "./users.service.js";
+import { z } from "zod";
 
 export async function getMyProfileController(
     req: Request,
@@ -34,6 +36,21 @@ export async function getMyProfileController(
         success: true,
         data: { user },
     });
+}
+
+export async function listMyBookingsController(req: Request, res: Response) {
+  if (!req.auth) throw new AppError("UNAUTHORIZED", "Authentication required", 401);
+  const bookings = await listMyBookings(req.auth.user.id);
+  return res.status(200).json({ success: true, data: bookings });
+}
+
+export async function requestMyBookingCancellationController(req: Request, res: Response) {
+  if (!req.auth) throw new AppError("UNAUTHORIZED", "Authentication required", 401);
+  const id = typeof req.params.bookingId === "string" ? req.params.bookingId : "";
+  const bookingId = z.string().uuid().parse(id);
+  const body = z.object({ reason: z.string().trim().max(500).optional() }).parse(req.body);
+  const cancellation = await requestBookingCancellation(req.auth.user.id, bookingId, body.reason);
+  return res.status(201).json({ success: true, data: cancellation });
 }
 
 export async function updateMyProfileController(

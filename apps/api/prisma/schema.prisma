@@ -447,12 +447,16 @@ model TripTemplate {
   // Local departure time in HH:mm format.
   departureTime String
 
-  timeZone String @default("Asia/Kolkata")
+  // Expected local arrival time and calendar-day offset from departure.
+  arrivalTime String @default("12:00")
+  arrivalDayOffset Int @default(0)
+
+  timeZone String @default("America/Toronto")
 
   // Used to calculate the trip's arrival time.
   durationMinutes Int
 
-  defaultCurrency String @default("INR") @db.VarChar(3)
+  defaultCurrency String @default("CAD") @db.VarChar(3)
 
   status TripTemplateStatus @default(ACTIVE)
 
@@ -511,7 +515,7 @@ model TripTemplateFare {
   toStopIndex   Int
 
   amount   Decimal @db.Decimal(12, 2)
-  currency String  @default("INR") @db.VarChar(3)
+  currency String  @default("CAD") @db.VarChar(3)
 
   seatType SeatType?
 
@@ -547,10 +551,11 @@ model Trip {
 
   startsAt DateTime @db.Timestamptz(6)
   endsAt   DateTime @db.Timestamptz(6)
+  timeZone String   @default("America/Toronto")
 
   status TripStatus @default(DRAFT)
 
-  currency String @default("INR") @db.VarChar(3)
+  currency String @default("CAD") @db.VarChar(3)
 
   notes String?
 
@@ -619,7 +624,7 @@ model TripFare {
   toStopIndex   Int
 
   amount   Decimal @db.Decimal(12, 2)
-  currency String  @default("INR") @db.VarChar(3)
+  currency String  @default("CAD") @db.VarChar(3)
 
   // Optional fare variation by seat type.
   seatType SeatType?
@@ -737,7 +742,7 @@ model Booking {
 
   status BookingStatus @default(PENDING_PAYMENT)
 
-  currency String @default("INR") @db.VarChar(3)
+  currency String @default("CAD") @db.VarChar(3)
 
   subtotal    Decimal @db.Decimal(12, 2)
   discount    Decimal @default(0) @db.Decimal(12, 2)
@@ -788,7 +793,7 @@ model BookingSeat {
 
   unitPrice Decimal @db.Decimal(12, 2)
   lineTotal Decimal @db.Decimal(12, 2)
-  currency  String  @default("INR") @db.VarChar(3)
+  currency  String  @default("CAD") @db.VarChar(3)
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
@@ -816,7 +821,7 @@ model Payment {
   status   PaymentStatus   @default(CREATED)
 
   amount   Decimal @db.Decimal(12, 2)
-  currency String  @default("INR") @db.VarChar(3)
+  currency String  @default("CAD") @db.VarChar(3)
 
   // Stripe identifiers.
   stripeCheckoutSessionId String? @unique
@@ -907,7 +912,7 @@ model Refund {
   cancellationId String? @db.Uuid
 
   amount   Decimal @db.Decimal(12, 2)
-  currency String  @default("INR") @db.VarChar(3)
+  currency String  @default("CAD") @db.VarChar(3)
 
   status RefundStatus @default(PENDING)
 

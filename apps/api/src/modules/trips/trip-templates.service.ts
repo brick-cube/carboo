@@ -1,5 +1,5 @@
 
-import { Prisma, TripTemplateStatus, TripStatus, VehicleStatus, RouteStatus } from "../../generated/prisma/client.js";
+import { Prisma, TripTemplateStatus, TripStatus, VehicleStatus, RouteStatus, RecurrenceType } from "../../generated/prisma/client.js";
 import { prisma } from "../../config/database.js";
 import { AppError } from "../../common/errors/app-error.js";
 import { createTrip } from "./trips.service.js";
@@ -199,6 +199,8 @@ export async function createTripTemplate(
       startsOn: dateFromString(input.startsOn),
       endsOn: input.endsOn ? dateFromString(input.endsOn) : null,
       departureTime: input.departureTime,
+      arrivalTime: input.arrivalTime,
+      arrivalDayOffset: input.arrivalDayOffset,
       timeZone: input.timeZone,
       durationMinutes: input.durationMinutes,
       defaultCurrency: input.defaultCurrency,
@@ -226,11 +228,13 @@ export async function listTripTemplates(query: {
   vehicleId?: string;
   routeId?: string;
   status?: TripTemplateStatus;
+  recurrenceType?: RecurrenceType;
 }) {
   const where: Prisma.TripTemplateWhereInput = {
     ...(query.vehicleId ? { vehicleId: query.vehicleId } : {}),
     ...(query.routeId ? { routeId: query.routeId } : {}),
     ...(query.status ? { status: query.status } : {}),
+    ...(query.recurrenceType ? { recurrenceType: query.recurrenceType } : {}),
     ...(query.search
       ? {
           OR: [
@@ -314,6 +318,18 @@ export async function updateTripTemplate(
     seatType: fare.seatType,
   }));
 
+  const departureTime = input.departureTime ?? existing.departureTime;
+  const arrivalTime = input.arrivalTime ?? existing.arrivalTime;
+  const arrivalDayOffset = input.arrivalDayOffset ?? existing.arrivalDayOffset;
+  const durationMinutes = input.durationMinutes ?? existing.durationMinutes;
+  const timeMinutes = (value: string) => {
+    const parts = value.split(":");
+    return Number(parts[0] ?? 0) * 60 + Number(parts[1] ?? 0);
+  };
+  if (arrivalDayOffset * 1440 + timeMinutes(arrivalTime) - timeMinutes(departureTime) !== durationMinutes) {
+    throw new AppError("INVALID_TEMPLATE_ARRIVAL", "Arrival time and day must match the journey duration", 400);
+  }
+
   for (const fare of mergedFares) {
     if (
       fare.fromStopIndex >= fare.toStopIndex ||
@@ -342,6 +358,8 @@ export async function updateTripTemplate(
         ...(input.startsOn !== undefined ? { startsOn: dateFromString(input.startsOn) } : {}),
         ...(input.endsOn !== undefined ? { endsOn: input.endsOn ? dateFromString(input.endsOn) : null } : {}),
         ...(input.departureTime !== undefined ? { departureTime: input.departureTime } : {}),
+        ...(input.arrivalTime !== undefined ? { arrivalTime: input.arrivalTime } : {}),
+        ...(input.arrivalDayOffset !== undefined ? { arrivalDayOffset: input.arrivalDayOffset } : {}),
         ...(input.timeZone !== undefined ? { timeZone: input.timeZone } : {}),
         ...(input.durationMinutes !== undefined ? { durationMinutes: input.durationMinutes } : {}),
         ...(input.defaultCurrency !== undefined ? { defaultCurrency: input.defaultCurrency } : {}),
@@ -455,8 +473,13 @@ export async function generateTripsFromTemplate(
       continue;
     }
 
-    const endsAt = new Date(
-      startsAt.getTime() + template.durationMinutes * 60000,
+    const arrivalDate = new Date(`${date}T00:00:00Z`);
+    arrivalDate.setUTCDate(arrivalDate.getUTCDate() + template.arrivalDayOffset);
+    const arrivalLocalDate = arrivalDate.toISOString().slice(0, 10);
+    const endsAt = localDateTimeToUtc(
+      arrivalLocalDate,
+      template.arrivalTime,
+      template.timeZone,
     );
 
     try {
@@ -466,6 +489,7 @@ export async function generateTripsFromTemplate(
           routeId: template.routeId,
           startsAt,
           endsAt,
+          timeZone: template.timeZone,
           status: TripStatus.SCHEDULED,
           currency: template.defaultCurrency,
           notes: `Generated from template: ${template.name}`,
@@ -486,7 +510,7 @@ export async function generateTripsFromTemplate(
             seatType: fare.seatType,
           })),
         },
-        template.createdById ?? "",
+        template.createdById ?? undefined,
         template.id,
       );
 

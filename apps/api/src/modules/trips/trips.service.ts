@@ -9,7 +9,7 @@ import {
 } from "../../generated/prisma/client.js";
 import { prisma } from "../../config/database.js";
 import { AppError } from "../../common/errors/app-error.js";
-import type { CreateTripInput } from "./trips.validation.js";
+import type { CreateTripInput, UpdateTripDetailsInput } from "./trips.validation.js";
 
 function generateTripCode() {
   return `TR-${Date.now()}-${randomBytes(3).toString("hex").toUpperCase()}`;
@@ -131,7 +131,7 @@ async function assertNoVehicleConflict(
 
 export async function createTrip(
   input: CreateTripInput,
-  adminId: string,
+  adminId?: string,
   templateId?: string,
 ) {
   return prisma.$transaction(
@@ -226,10 +226,11 @@ export async function createTrip(
           ...(templateId ? { templateId } : {}),
           startsAt: input.startsAt,
           endsAt: input.endsAt,
+          timeZone: input.timeZone,
           status: input.status,
           currency: input.currency,
           notes: input.notes ?? null,
-          createdById: adminId,
+          ...(adminId ? { createdById: adminId } : {}),
           stops: {
             create: stopDates,
           },
@@ -361,6 +362,81 @@ export async function getTrip(id: string) {
   }
 
   return trip;
+}
+
+export async function updateTripDetails(id: string, input: UpdateTripDetailsInput) {
+  return prisma.$transaction(async (tx) => {
+    const trip = await tx.trip.findUnique({
+      where: { id },
+      include: {
+        _count: { select: { bookings: true } },
+        stops: { orderBy: { stopIndex: "asc" }, select: { routeStopId: true } },
+        seatLocks: {
+          where: { status: "ACTIVE", expiresAt: { gt: new Date() } },
+          select: { id: true },
+        },
+      },
+    });
+
+    if (!trip) {
+      throw new AppError("TRIP_NOT_FOUND", "Trip not found", 404);
+    }
+    if (trip.status !== TripStatus.DRAFT && trip.status !== TripStatus.SCHEDULED) {
+      throw new AppError("TRIP_NOT_EDITABLE", "Only draft or scheduled trips can be edited", 409);
+    }
+    if (trip._count.bookings > 0 || trip.seatLocks.length > 0) {
+      throw new AppError("TRIP_IN_USE", "A trip with bookings or active seat locks cannot be edited", 409);
+    }
+    if (input.stops.length !== trip.stops.length || input.stops.some((stop, index) => stop.routeStopId !== trip.stops[index]?.routeStopId)) {
+      throw new AppError("TRIP_STOP_SEQUENCE_LOCKED", "Editing trip details cannot change its stop sequence", 400);
+    }
+    if (!trip.routeId) {
+      throw new AppError("TRIP_ROUTE_REQUIRED", "This trip does not have a route and cannot be edited", 409);
+    }
+
+    const routeStops = await tx.routeStop.findMany({
+      where: { routeId: trip.routeId },
+      select: { id: true },
+    });
+    const validRouteStopIds = new Set(routeStops.map((stop) => stop.id));
+    for (const stop of input.stops) {
+      if (stop.routeStopId && !validRouteStopIds.has(stop.routeStopId)) {
+        throw new AppError("INVALID_ROUTE_STOP", "A supplied stop does not belong to the trip route", 400);
+      }
+    }
+
+    const durationMinutes = Math.floor((input.endsAt.getTime() - input.startsAt.getTime()) / 60000);
+    validateStopOffsets(input.stops, durationMinutes);
+    await assertNoVehicleConflict(tx, trip.vehicleId, input.startsAt, input.endsAt, id);
+    const stopDates = buildStopDates(input.startsAt, input.endsAt, input.stops);
+
+    await tx.tripStop.deleteMany({ where: { tripId: id } });
+    await tx.tripStop.createMany({ data: stopDates.map((stop) => ({ ...stop, tripId: id })) });
+    await tx.tripFare.deleteMany({ where: { tripId: id } });
+    await tx.tripFare.createMany({
+      data: input.fares.map((fare) => ({
+        tripId: id,
+        fromStopIndex: fare.fromStopIndex,
+        toStopIndex: fare.toStopIndex,
+        amount: new Prisma.Decimal(fare.amount),
+        currency: fare.currency,
+        seatType: fare.seatType ?? null,
+      })),
+    });
+    await tx.trip.update({ where: { id }, data: { startsAt: input.startsAt, endsAt: input.endsAt } });
+
+    return tx.trip.findUniqueOrThrow({
+      where: { id },
+      include: {
+        vehicle: true,
+        route: true,
+        stops: { orderBy: { stopIndex: "asc" } },
+        fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] },
+        seatSegments: { orderBy: [{ segmentIndex: "asc" }] },
+        _count: { select: { bookings: true } },
+      },
+    });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
 const allowedTransitions: Record<TripStatus, TripStatus[]> = {

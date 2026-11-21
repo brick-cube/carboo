@@ -7,12 +7,14 @@ import {
     tripIdSchema,
     tripListSchema,
     updateTripStatusSchema,
+    updateTripDetailsSchema,
 } from "./trips.validation.js";
 import {
     createTrip,
     getTrip,
     listTrips,
     updateTripStatus,
+    updateTripDetails,
 } from "./trips.service.js";
 
 function getAdminId(req: Request) {
@@ -86,5 +88,15 @@ export const updateTripStatusController = asyncHandler(
             success: true,
             data: trip,
         });
+    },
+);
+
+export const updateTripDetailsController = asyncHandler(
+    async (req: Request, res: Response) => {
+        const { id } = tripIdSchema.parse(req.params);
+        const input = updateTripDetailsSchema.parse(req.body);
+        const trip = await updateTripDetails(id, input);
+
+        res.status(200).json({ success: true, data: trip });
     },
 );

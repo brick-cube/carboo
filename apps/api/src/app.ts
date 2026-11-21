@@ -20,6 +20,9 @@ import vehiclesRoutes from "./modules/vehicles/vehicles.routes.js";
 import routesRoutes from "./modules/routes/routes.routes.js";
 import tripsRoutes from "./modules/trips/trips.routes.js";
 import tripTemplatesRoutes from "./modules/trips/trip-templates.routes.js";
+import publicTripsRoutes from "./modules/trips/public-trips.routes.js";
+import publicBookingsRoutes from "./modules/bookings/public-bookings.routes.js";
+import { stripeWebhookController } from "./modules/bookings/public-bookings.controller.js";
 
 const app = express();
 
@@ -62,6 +65,8 @@ app.use(cookieParser());
 
 app.use(env.API_PREFIX, globalLimiter);
 
+app.post(`${env.API_PREFIX}/public/payments/stripe-webhook`, express.raw({ type: "application/json" }), stripeWebhookController);
+
 // Request body parsing
 app.use(
     express.json({
@@ -100,6 +105,10 @@ app.use(`${env.API_PREFIX}/trips`, tripsRoutes);
 
 // Trip templates routes
 app.use(`${env.API_PREFIX}/trip-templates`, tripTemplatesRoutes);
+
+// Public customer discovery endpoints; booking actions remain separate.
+app.use(`${env.API_PREFIX}/public`, publicTripsRoutes);
+app.use(`${env.API_PREFIX}/public`, publicBookingsRoutes);
 
 // 404 handler
 app.use(notFoundHandler);

@@ -45,6 +45,21 @@ export async function getProfile(userId: string) {
   return user;
 }
 
+export async function listMyBookings(userId: string) {
+  return prisma.booking.findMany({
+    where: { userId }, orderBy: { createdAt: "desc" },
+    include: { trip: { include: { route: { select: { name: true } }, vehicle: { select: { name: true, vehicleType: true } } } }, seats: { orderBy: { seatNumber: "asc" } }, cancellation: true },
+  });
+}
+
+export async function requestBookingCancellation(userId: string, bookingId: string, reason?: string) {
+  const booking = await prisma.booking.findFirst({ where: { id: bookingId, userId }, include: { cancellation: true } });
+  if (!booking) throw new AppError("BOOKING_NOT_FOUND", "Booking not found", 404);
+  if (booking.status !== "CONFIRMED") throw new AppError("BOOKING_NOT_CANCELLABLE", "Only confirmed bookings can be cancelled", 409);
+  if (booking.cancellation) throw new AppError("CANCELLATION_ALREADY_REQUESTED", "A cancellation request already exists", 409);
+  return prisma.cancellation.create({ data: { bookingId, reason: reason?.trim() || null } });
+}
+
 export async function updateProfile(
   userId: string,
   input: UpdateProfileInput
