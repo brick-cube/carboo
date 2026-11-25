@@ -42,12 +42,12 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
   const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
   const [trips, templates] = await Promise.all([
     prisma.trip.findMany({
-      where: { status: { in: [TripStatus.SCHEDULED, TripStatus.BOARDING] }, startsAt: { gte: new Date(dayStart.getTime() - 24 * 60 * 60 * 1000), lt: new Date(dayEnd.getTime() + 24 * 60 * 60 * 1000) }, endsAt: { gt: new Date() } },
-      include: { route: { select: { id: true, name: true } }, vehicle: { select: { id: true, name: true, vehicleType: true, seats: { where: { isActive: true, isBookable: true }, select: { id: true } } } }, stops: { orderBy: { stopIndex: "asc" } }, fares: true, seatSegments: { select: { vehicleSeatId: true, segmentIndex: true, status: true, lock: { select: { expiresAt: true } } } } },
+      where: { status: { not: TripStatus.CANCELLED }, startsAt: { lt: new Date(dayEnd.getTime() + 24 * 60 * 60 * 1000) }, endsAt: { gt: new Date(Math.max(Date.now(), dayStart.getTime() - 24 * 60 * 60 * 1000)) } },
+      include: { route: { select: { id: true, name: true } }, vehicle: { select: { id: true, name: true, vehicleType: true, images: true, seats: { where: { isActive: true, isBookable: true }, select: { id: true } } } }, stops: { orderBy: { stopIndex: "asc" } }, fares: true, seatSegments: { select: { vehicleSeatId: true, segmentIndex: true, status: true, lock: { select: { expiresAt: true } } } } },
     }),
     prisma.tripTemplate.findMany({
       where: { status: TripTemplateStatus.ACTIVE, startsOn: { lte: dayStart }, OR: [{ endsOn: null }, { endsOn: { gte: dayStart } }], route: { status: "ACTIVE" }, vehicle: { status: "ACTIVE" } },
-      include: { route: { select: { id: true, name: true } }, vehicle: { select: { id: true, name: true, vehicleType: true, seats: { where: { isActive: true, isBookable: true }, select: { id: true } } } }, stops: { orderBy: { stopIndex: "asc" } }, fares: true },
+      include: { route: { select: { id: true, name: true } }, vehicle: { select: { id: true, name: true, vehicleType: true, images: true, seats: { where: { isActive: true, isBookable: true }, select: { id: true } } } }, stops: { orderBy: { stopIndex: "asc" } }, fares: true },
     }),
   ]);
 
@@ -59,6 +59,7 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
   };
 
   for (const trip of trips) {
+    if (trip.status !== TripStatus.SCHEDULED && trip.status !== TripStatus.BOARDING) continue;
     const zonedDate = new Intl.DateTimeFormat("en-CA", { timeZone: trip.timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(trip.startsAt);
     if (zonedDate !== input.date) continue;
     const route = routeMatch(trip.stops);
@@ -72,7 +73,7 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
     });
     const availableSeats = Math.min(...seatsPerSegment);
     if (availableSeats < input.passengers) continue;
-    results.push({ id: trip.id, kind: "trip", tripId: trip.id, routeId: trip.route?.id, routeName: trip.route?.name, vehicleName: trip.vehicle.name, vehicleType: trip.vehicle.vehicleType, startsAt: trip.startsAt, endsAt: trip.endsAt, timeZone: trip.timeZone, fromStop: trip.stops[route.fromIndex]?.name, toStop: trip.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: matchingFares[0]?.currency ?? "CAD", availableSeats, passengers: input.passengers, status: trip.status, templateId: trip.templateId });
+    results.push({ id: trip.id, kind: "trip", tripId: trip.id, routeId: trip.route?.id, routeName: trip.route?.name, vehicleName: trip.vehicle.name, vehicleType: trip.vehicle.vehicleType, vehicleImage: Array.isArray(trip.vehicle.images) ? trip.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt: trip.startsAt, endsAt: trip.endsAt, timeZone: trip.timeZone, fromStop: trip.stops[route.fromIndex]?.name, toStop: trip.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: matchingFares[0]?.currency ?? "CAD", availableSeats, passengers: input.passengers, status: trip.status, templateId: trip.templateId });
   }
 
   for (const template of templates) {
@@ -90,7 +91,13 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
     arrivalDate.setUTCDate(arrivalDate.getUTCDate() + template.arrivalDayOffset);
     const arrivalDateString = arrivalDate.toISOString().slice(0, 10);
     const endsAt = localDateTimeToUtc(arrivalDateString, template.arrivalTime, template.timeZone);
-    results.push({ id: `template:${template.id}:${input.date}`, kind: "template", templateId: template.id, date: input.date, routeId: template.route.id, routeName: template.route.name, vehicleName: template.vehicle.name, vehicleType: template.vehicle.vehicleType, startsAt, endsAt, timeZone: template.timeZone, fromStop: template.stops[route.fromIndex]?.name, toStop: template.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: matchingFares[0]?.currency ?? template.defaultCurrency, availableSeats: template.vehicle.seats.length, passengers: input.passengers, status: "SCHEDULED" });
+    const vehicleConflict = trips.some(trip =>
+      trip.vehicle.id === template.vehicle.id &&
+      trip.startsAt < endsAt &&
+      trip.endsAt > startsAt,
+    );
+    if (vehicleConflict) continue;
+    results.push({ id: `template:${template.id}:${input.date}`, kind: "template", templateId: template.id, date: input.date, routeId: template.route.id, routeName: template.route.name, vehicleName: template.vehicle.name, vehicleType: template.vehicle.vehicleType, vehicleImage: Array.isArray(template.vehicle.images) ? template.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt, endsAt, timeZone: template.timeZone, fromStop: template.stops[route.fromIndex]?.name, toStop: template.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: matchingFares[0]?.currency ?? template.defaultCurrency, availableSeats: template.vehicle.seats.length, passengers: input.passengers, status: "SCHEDULED" });
   }
 
   // Relevance first, then predictable departure order. Never return arbitrary/random listings.
@@ -103,11 +110,32 @@ export async function getPublicTripDetails(id: string) {
     if (!templateId || !date) return null;
     return prisma.tripTemplate.findUnique({
       where: { id: templateId },
-      include: { route: { select: { id: true, name: true } }, vehicle: { select: { id: true, name: true, vehicleType: true, seats: { where: { isActive: true, isBookable: true }, orderBy: { seatNumber: "asc" } } } }, stops: { orderBy: { stopIndex: "asc" } }, fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] } },
-    }).then(template => template && isScheduled(template, date) ? { ...template, date, kind: "template" as const } : null);
+      include: { route: { select: { id: true, name: true } }, vehicle: { select: { id: true, name: true, vehicleType: true, images: true, seatConfiguration: { select: { canvasWidth: true, canvasHeight: true, elements: true, seats: { orderBy: { seatNumber: "asc" } } } }, seats: { orderBy: { seatNumber: "asc" } } } }, stops: { orderBy: { stopIndex: "asc" } }, fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] } },
+    }).then(async template => {
+      if (!template || !isScheduled(template, date)) return null;
+
+      // Once a customer materializes this template date, expose its live seat
+      // segments to every other customer viewing the same template URL.
+      const expectedStartsAt = localDateTimeToUtc(date, template.departureTime, template.timeZone);
+      const materializedTrip = await prisma.trip.findFirst({
+        where: {
+          templateId,
+          startsAt: {
+            gte: new Date(expectedStartsAt.getTime() - 60_000),
+            lte: new Date(expectedStartsAt.getTime() + 60_000),
+          },
+          status: { in: [TripStatus.SCHEDULED, TripStatus.BOARDING] },
+        },
+        include: { route: { select: { id: true, name: true } }, vehicle: { select: { id: true, name: true, vehicleType: true, images: true, seatConfiguration: { select: { canvasWidth: true, canvasHeight: true, elements: true, seats: { orderBy: { seatNumber: "asc" } } } }, seats: { orderBy: { seatNumber: "asc" } } } }, stops: { orderBy: { stopIndex: "asc" } }, fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] }, seatSegments: { include: { vehicleSeat: true, lock: { select: { expiresAt: true } } }, orderBy: [{ segmentIndex: "asc" }] } },
+      });
+
+      return materializedTrip
+        ? { ...materializedTrip, kind: "trip" as const }
+        : { ...template, date, kind: "template" as const };
+    });
   }
   return prisma.trip.findFirst({
     where: { id, status: { in: [TripStatus.SCHEDULED, TripStatus.BOARDING] }, endsAt: { gt: new Date() } },
-    include: { route: { select: { id: true, name: true } }, vehicle: { select: { id: true, name: true, vehicleType: true, seats: { where: { isActive: true, isBookable: true }, orderBy: { seatNumber: "asc" } } } }, stops: { orderBy: { stopIndex: "asc" } }, fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] }, seatSegments: { include: { vehicleSeat: true, lock: { select: { expiresAt: true } } }, orderBy: [{ segmentIndex: "asc" }] } },
+    include: { route: { select: { id: true, name: true } }, vehicle: { select: { id: true, name: true, vehicleType: true, images: true, seatConfiguration: { select: { canvasWidth: true, canvasHeight: true, elements: true, seats: { orderBy: { seatNumber: "asc" } } } }, seats: { orderBy: { seatNumber: "asc" } } } }, stops: { orderBy: { stopIndex: "asc" } }, fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] }, seatSegments: { include: { vehicleSeat: true, lock: { select: { expiresAt: true } } }, orderBy: [{ segmentIndex: "asc" }] } },
   }).then(trip => trip && ({ ...trip, kind: "trip" as const }));
 }

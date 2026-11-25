@@ -1,15 +1,8 @@
-
 "use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-    ArrowUpRight,
-    ArrowRight,
-    Clock3,
-    MapPin,
-    MoveRight,
-} from "lucide-react";
+import { ArrowUpRight, ArrowRight, Clock3, MapPin, MoveRight } from "lucide-react";
 import api from "@/lib/api";
 
 type Option = {
@@ -44,9 +37,7 @@ export function PopularRoutes() {
     useEffect(() => {
         let cancelled = false;
 
-        const date = new Date(Date.now() + 86400000)
-            .toISOString()
-            .slice(0, 10);
+        const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 
         async function loadRoutes() {
             try {
@@ -58,38 +49,31 @@ export function PopularRoutes() {
 
                 const options = await Promise.all(
                     routes.map(async (route) => {
-                        const stops = [...route.stops].sort(
-                            (a, b) => a.stopIndex - b.stopIndex
-                        );
+                        const stops = [...route.stops].sort((a, b) => a.stopIndex - b.stopIndex);
 
                         const from = stops[0]!.name;
                         const to = stops.at(-1)!.name;
 
                         try {
-                            const result = await api.get(
-                                "/public/trips/search",
-                                {
-                                    params: {
-                                        date,
-                                        from,
-                                        to,
-                                        passengers: 1,
-                                    },
-                                }
-                            );
+                            const result = await api.get("/public/trips/search", {
+                                params: {
+                                    date,
+                                    from,
+                                    to,
+                                    passengers: 1,
+                                },
+                            });
 
                             return {
                                 from,
                                 to,
                                 date,
-                                sample: (
-                                    result.data.data as Sample[]
-                                )[0],
+                                sample: (result.data.data as Sample[])[0],
                             };
                         } catch {
                             return { from, to, date };
                         }
-                    })
+                    }),
                 );
 
                 if (!cancelled) {
@@ -143,7 +127,7 @@ export function PopularRoutes() {
                 {[1, 2, 3].map((item) => (
                     <div
                         key={item}
-                        className="h-[290px] animate-pulse rounded-[24px] border border-[#eee4c5] bg-[#fffef5]"
+                        className="border-border bg-surface h-[310px] animate-pulse rounded-xl border md:rounded-2xl"
                     />
                 ))}
             </div>
@@ -152,22 +136,22 @@ export function PopularRoutes() {
 
     if (!cards.length) {
         return (
-            <div className="rounded-[24px] border border-[#eee4c5] bg-[#fffef5] px-6 py-16 text-center">
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#ffdf57]/40">
-                    <MapPin size={20} className="text-[#3d3217]" />
+            <div className="border-border bg-surface rounded-xl border px-6 py-16 text-center md:rounded-2xl">
+                <div className="bg-primary/15 mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg">
+                    <MapPin size={20} className="text-primary" />
                 </div>
 
-                <h3 className="text-lg font-semibold tracking-tight text-[#3d3217]">
+                <h3 className="text-foreground text-lg font-semibold tracking-tight">
                     New routes are on their way
                 </h3>
 
-                <p className="mt-2 text-sm text-[#81734f]">
+                <p className="text-muted mt-2 text-sm">
                     Popular routes will appear here as services are published.
                 </p>
 
                 <Link
                     href="/trips"
-                    className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#3d3217] hover:text-[#a27b00]"
+                    className="text-primary hover:text-primary-hover mt-6 inline-flex items-center gap-2 text-sm font-semibold transition-colors"
                 >
                     Explore available rides
                     <ArrowRight size={15} />
@@ -187,47 +171,47 @@ export function PopularRoutes() {
                         date: route.date,
                         passengers: "1",
                     })}`}
-                    className="group relative flex min-h-[310px] flex-col overflow-hidden rounded-[24px] border border-[#eee4c5] bg-[#fffef5] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#ffcd18] hover:shadow-[0_18px_45px_rgba(61,50,23,0.08)] md:p-7"
+                    className="group border-border bg-surface hover:border-primary/70 relative flex min-h-[310px] flex-col overflow-hidden rounded-xl border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(0,0,0,0.25)] md:rounded-2xl md:p-7"
                 >
                     {/* Top row */}
                     <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#81734f]">
+                        <span className="text-muted text-[10px] font-bold tracking-[0.18em] uppercase">
                             ROUTE 0{i + 1}
                         </span>
 
-                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ffdf57]/45 text-[#3d3217] transition-all duration-300 group-hover:bg-[#ffcd18] group-hover:rotate-45">
+                        <span className="bg-primary/15 text-primary group-hover:bg-primary group-hover:text-background flex h-9 w-9 items-center justify-center rounded-lg transition-all duration-300 group-hover:rotate-45">
                             <ArrowUpRight size={17} />
                         </span>
                     </div>
 
-                    {/* Destination */}
+                    {/* Destinations */}
                     <div className="mt-9">
                         <div className="flex items-start gap-4">
                             <div className="flex flex-col items-center pt-1">
-                                <span className="h-3 w-3 rounded-full border-[3px] border-[#c58b28] bg-[#fffef5]" />
+                                <span className="border-primary bg-surface h-3 w-3 rounded-full border-[3px]" />
 
-                                <span className="my-1 h-9 w-px border-l border-dashed border-[#c58b28]/50" />
+                                <span className="border-primary/50 my-1 h-9 w-px border-l border-dashed" />
 
-                                <span className="h-3 w-3 rounded-full bg-[#ffcd18] ring-4 ring-[#ffdf57]/35" />
+                                <span className="bg-primary ring-primary/15 h-3 w-3 rounded-full ring-4" />
                             </div>
 
                             <div className="min-w-0 flex-1">
                                 <div>
-                                    <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#a49a7c]">
+                                    <span className="text-muted mb-1 block text-[10px] font-semibold tracking-[0.12em] uppercase">
                                         DEPARTURE
                                     </span>
 
-                                    <h3 className="truncate text-[25px] font-semibold leading-tight tracking-[-0.045em] text-[#3d3217] md:text-[28px]">
+                                    <h3 className="text-foreground truncate text-[25px] leading-tight font-semibold tracking-[-0.045em] md:text-[28px]">
                                         {route.from}
                                     </h3>
                                 </div>
 
                                 <div className="mt-5">
-                                    <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#a49a7c]">
+                                    <span className="text-muted mb-1 block text-[10px] font-semibold tracking-[0.12em] uppercase">
                                         ARRIVAL
                                     </span>
 
-                                    <h3 className="truncate text-[25px] font-semibold leading-tight tracking-[-0.045em] text-[#3d3217] md:text-[28px]">
+                                    <h3 className="text-foreground truncate text-[25px] leading-tight font-semibold tracking-[-0.045em] md:text-[28px]">
                                         {route.to}
                                     </h3>
                                 </div>
@@ -237,16 +221,16 @@ export function PopularRoutes() {
 
                     {/* Details */}
                     <div className="mt-auto">
-                        <div className="mt-7 flex items-center justify-between gap-3 border-t border-[#eee4c5] pt-5">
+                        <div className="border-border mt-7 flex items-center justify-between gap-3 border-t pt-5">
                             {route.sample ? (
                                 <>
                                     <div>
-                                        <span className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-[#81734f]">
+                                        <span className="text-muted mb-2 flex items-center gap-1.5 text-[11px] font-medium">
                                             <Clock3 size={13} />
                                             {formatTime(route.sample)}
                                         </span>
 
-                                        <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#a49a7c]">
+                                        <span className="text-muted text-[10px] font-semibold tracking-[0.1em] uppercase">
                                             {route.sample.kind === "template"
                                                 ? "Recurring service"
                                                 : "Next available ride"}
@@ -254,30 +238,30 @@ export function PopularRoutes() {
                                     </div>
 
                                     <div className="text-right">
-                                        <span className="mb-1 block text-[10px] font-medium text-[#81734f]">
+                                        <span className="text-muted mb-1 block text-[10px] font-medium">
                                             Starting from
                                         </span>
 
-                                        <span className="text-lg font-bold tracking-tight text-[#3d3217]">
+                                        <span className="text-foreground text-lg font-bold tracking-tight">
                                             {formatFare(route.sample)}
                                         </span>
                                     </div>
                                 </>
                             ) : (
-                                <span className="text-xs font-medium text-[#81734f]">
+                                <span className="text-muted text-xs font-medium">
                                     Check available service dates
                                 </span>
                             )}
                         </div>
 
-                        <div className="mt-5 flex items-center justify-between rounded-full bg-[#fffbea] px-4 py-3 transition-colors duration-300 group-hover:bg-[#ffcd18]">
-                            <span className="text-xs font-bold text-[#3d3217]">
+                        <div className="bg-surface-light group-hover:bg-primary mt-5 flex items-center justify-between rounded-lg px-4 py-3 transition-colors duration-300">
+                            <span className="text-foreground group-hover:text-background text-xs font-bold transition-colors">
                                 Explore this route
                             </span>
 
                             <MoveRight
                                 size={16}
-                                className="text-[#3d3217] transition-transform duration-300 group-hover:translate-x-1"
+                                className="text-primary group-hover:text-background transition-all duration-300 group-hover:translate-x-1"
                             />
                         </div>
                     </div>

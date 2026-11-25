@@ -46,7 +46,7 @@ async function updateTripStatuses() {
     });
     await prisma.payment.updateMany({
       where: { status: "CHECKOUT_PENDING", booking: { status: "EXPIRED" } },
-      data: { status: "FAILED", failureMessage: "The 10-minute seat hold expired." },
+      data: { status: "FAILED", failureMessage: "The 5-minute seat hold expired." },
     });
 
     if (started.count || boarding.count || releasedSegments.count || expiredLocks.count || expiredBookings.count) {

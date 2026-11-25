@@ -23,6 +23,8 @@ import tripTemplatesRoutes from "./modules/trips/trip-templates.routes.js";
 import publicTripsRoutes from "./modules/trips/public-trips.routes.js";
 import publicBookingsRoutes from "./modules/bookings/public-bookings.routes.js";
 import { stripeWebhookController } from "./modules/bookings/public-bookings.controller.js";
+import cloudinaryUploadRoutes from "./modules/uploads/cloudinary.routes.js";
+import baggageOptionsRoutes from "./modules/baggage-options/baggage-options.routes.js";
 
 const app = express();
 
@@ -40,7 +42,14 @@ app.use(corsMiddleware);
 app.use(requestLogger);
 
 // Security headers
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      imgSrc: ["'self'", "data:", "https://res.cloudinary.com"],
+      connectSrc: ["'self'", "https://api.cloudinary.com"],
+    },
+  },
+}));
 
 // CORS
 
@@ -96,6 +105,10 @@ app.use(`${env.API_PREFIX}/seat-configurations`, seatConfigurationsRoutes);
 
 // Vehicles routes
 app.use(`${env.API_PREFIX}/vehicles`, vehiclesRoutes);
+app.use(`${env.API_PREFIX}/baggage-options`, baggageOptionsRoutes);
+
+// Signed Cloudinary uploads are restricted to administrators.
+app.use(`${env.API_PREFIX}/uploads/cloudinary`, cloudinaryUploadRoutes);
 
 // Routes routes
 app.use(`${env.API_PREFIX}/routes`, routesRoutes);

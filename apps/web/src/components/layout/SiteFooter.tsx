@@ -1,13 +1,11 @@
-
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 export function SiteFooter() {
     return (
         <footer className="mt-20 bg-[#211e15] text-[#fffbea]">
-            <div className="container mx-auto max-w-7xl px-5 pb-7 pt-14 md:px-8 md:pt-16 lg:px-10">
+            <div className="container mx-auto max-w-7xl px-5 pt-14 pb-7 md:px-8 md:pt-16 lg:px-10">
                 <div className="flex flex-col justify-between gap-12 md:flex-row md:gap-16">
-
                     {/* Brand */}
                     <div className="max-w-sm">
                         <Link
@@ -18,8 +16,8 @@ export function SiteFooter() {
                         </Link>
 
                         <p className="mt-4 max-w-[310px] text-[14px] leading-7 text-white/55">
-                            A better way to get between the places that matter.
-                            Comfortable rides, clear prices and no guesswork.
+                            A better way to get between the places that matter. Comfortable rides,
+                            clear prices and no guesswork.
                         </p>
 
                         <Link
@@ -36,7 +34,7 @@ export function SiteFooter() {
                     {/* Navigation */}
                     <div className="grid grid-cols-2 gap-10 sm:gap-20">
                         <div>
-                            <h3 className="mb-5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/40">
+                            <h3 className="mb-5 text-[11px] font-bold tracking-[0.16em] text-white/40 uppercase">
                                 Explore
                             </h3>
 
@@ -61,7 +59,7 @@ export function SiteFooter() {
                         </div>
 
                         <div>
-                            <h3 className="mb-5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/40">
+                            <h3 className="mb-5 text-[11px] font-bold tracking-[0.16em] text-white/40 uppercase">
                                 Your account
                             </h3>
 
@@ -91,9 +89,7 @@ export function SiteFooter() {
                 <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pt-6 text-[11px] font-medium text-white/35 sm:flex-row sm:items-center sm:justify-between">
                     <span>© 2026 Carboo · Canada</span>
 
-                    <span className="tracking-wide">
-                        Travel a little better.
-                    </span>
+                    <span className="tracking-wide">Travel a little better.</span>
                 </div>
             </div>
         </footer>

@@ -1,9 +1,9 @@
-import { Check, ArrowDown, Sparkles } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { SearchPanel } from "@/components/home/SearchPanel";
 
 export function Hero() {
     return (
-        <section className="relative isolate min-h-[720px] overflow-hidden bg-[#3d3217] pt-12 md:min-h-[780px] md:pt-16">
+        <section className="bg-background relative isolate min-h-[720px] overflow-hidden pt-12 md:min-h-[780px] md:pt-16">
             {/* Background image */}
             <div
                 className="absolute inset-0 -z-20 bg-cover bg-center"
@@ -12,30 +12,30 @@ export function Hero() {
                 }}
             />
 
-            {/* Image overlay */}
-            <div className="absolute inset-0 -z-10 bg-[#3d3217]/55" />
+            {/* Dark image overlay */}
+            <div className="bg-background/65 absolute inset-0 -z-10" />
 
             {/* Gradient for text readability */}
-            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#3d3217]/85 via-[#3d3217]/55 to-[#3d3217]/20" />
+            <div className="from-background/90 via-background/60 to-background/25 absolute inset-0 -z-10 bg-gradient-to-r" />
 
             {/* Bottom gradient */}
-            <div className="absolute inset-x-0 bottom-0 -z-10 h-64 bg-gradient-to-t from-[#3d3217]/65 to-transparent" />
+            <div className="from-background/90 absolute inset-x-0 bottom-0 -z-10 h-64 bg-gradient-to-t to-transparent" />
 
-            {/* Glass decorative circles */}
-            <div className="pointer-events-none absolute -top-32 -right-32 -z-10 h-[500px] w-[500px] rounded-full border border-white/15 bg-white/[0.025] backdrop-blur-[2px] md:h-[650px] md:w-[650px]" />
+            {/* Decorative circles */}
+            <div className="pointer-events-none absolute -top-40 -right-36 -z-10 h-[520px] w-[520px] rounded-full border border-white/10 md:h-[680px] md:w-[680px]" />
 
             <div className="relative container mx-auto flex min-h-[640px] max-w-7xl flex-col justify-center px-5 pt-16 pb-12 md:min-h-[700px] md:px-8 md:pb-16 lg:px-10">
                 {/* Eyebrow */}
                 <div className="mb-8 flex flex-wrap items-center gap-3">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 shadow-lg backdrop-blur-xl">
-                        <Sparkles size={13} className="text-[#ffcd18]" />
+                    <div className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-black/30 px-4 py-2.5 shadow-lg backdrop-blur-xl">
+                        <Sparkles size={14} className="text-primary" />
 
                         <span className="text-[10px] font-bold tracking-[0.16em] text-white uppercase">
                             A better way to travel
                         </span>
                     </div>
 
-                    <span className="h-1 w-1 rounded-full bg-[#ffdf57]" />
+                    <span className="bg-primary h-1 w-1 rounded-full" />
 
                     <span className="text-xs font-medium text-white/75">
                         Comfortable rides across Canada
@@ -48,7 +48,7 @@ export function Hero() {
                         Make the miles
                         <br />
                         feel{" "}
-                        <span className="relative inline-block text-[#ffcd18]">
+                        <span className="text-primary relative inline-block">
                             easy.
                             <svg
                                 className="absolute -bottom-2 left-0 w-full"
@@ -59,7 +59,7 @@ export function Hero() {
                             >
                                 <path
                                     d="M2 8C45 2 135 2 188 7"
-                                    stroke="#ffdf57"
+                                    stroke="var(--color-primary-hover)"
                                     strokeWidth="3"
                                     strokeLinecap="round"
                                 />
@@ -67,16 +67,15 @@ export function Hero() {
                         </span>
                     </h1>
 
-                    <p className="mt-7 max-w-xl text-sm leading-7 text-white/80 sm:text-base md:text-[17px] md:leading-8">
+                    <p className="mt-7 max-w-xl text-sm leading-7 text-white/75 sm:text-base md:text-[17px] md:leading-8">
                         Thoughtful car and van trips between the places you want to be. Find your
                         route, choose your seat, and enjoy getting there.
                     </p>
                 </div>
 
-                {/* Glass Search Panel */}
-
+                {/* Search panel */}
                 <div id="search" className="relative z-20 mt-10 w-full max-w-6xl scroll-mt-28">
-                    <div className="rounded-[24px] border border-white/40 bg-[#fffef5]/90 p-3 shadow-[0_20px_70px_rgba(0,0,0,0.22)] backdrop-blur-2xl md:rounded-[28px] md:p-4">
+                    <div className="border-primary rounded-xl border bg-white p-3 shadow-[0_20px_70px_rgba(0,0,0,0.4)] backdrop-blur-2xl md:rounded-2xl md:p-4">
                         <SearchPanel />
                     </div>
                 </div>
@@ -89,10 +88,9 @@ export function Hero() {
                                 key={item}
                                 className="inline-flex items-center gap-2 text-[11px] font-medium text-white/85 md:text-xs"
                             >
-                                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#ffcd18]/20 text-[#ffdf57]">
+                                <span className="bg-primary/15 text-primary flex h-4 w-4 items-center justify-center rounded-full">
                                     <Check size={11} strokeWidth={2.5} />
                                 </span>
-
                                 {item}
                             </span>
                         ),

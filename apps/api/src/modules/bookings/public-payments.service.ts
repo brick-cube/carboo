@@ -19,16 +19,20 @@ export async function createStripeCheckout(bookingId: string) {
   const existingPayment = await prisma.payment.findFirst({ where: { bookingId, status: PaymentStatus.CHECKOUT_PENDING, checkoutUrl: { not: null } }, orderBy: { createdAt: "desc" } });
   if (existingPayment?.checkoutUrl) return { checkoutUrl: existingPayment.checkoutUrl };
   const stripe = stripeClient();
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = booking.seats.map(seat => ({ quantity: 1, price_data: { currency: booking.currency.toLowerCase(), unit_amount: Math.round(Number(seat.lineTotal) * 100), product_data: { name: `Carboo seat ${seat.seatNumber}` } } }));
+  if (Number(booking.baggagePricePerPassenger) > 0 && Number(booking.baggageTotal) > 0) {
+    lineItems.push({ quantity: booking.seats.length, price_data: { currency: booking.currency.toLowerCase(), unit_amount: Math.round(Number(booking.baggagePricePerPassenger) * 100), product_data: { name: `Baggage allowance up to ${Number(booking.baggageWeightKg)} kg per passenger` } } });
+  }
   const session = await stripe.checkout.sessions.create({
     mode: "payment", customer_email: booking.customerEmail,
     client_reference_id: booking.id,
     metadata: { bookingId: booking.id },
     success_url: `${env.WEB_BASE_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${env.WEB_BASE_URL}/trips?checkout=cancelled`,
-    // Stripe Checkout requires a 30-minute minimum. The booking hold itself remains 10 minutes;
+    // Stripe Checkout requires a 30-minute minimum. The booking hold itself remains 5 minutes;
     // the webhook rejects late payment and refunds it if Stripe completes after that hold.
     expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
-    line_items: booking.seats.map(seat => ({ quantity: 1, price_data: { currency: booking.currency.toLowerCase(), unit_amount: Math.round(Number(seat.lineTotal) * 100), product_data: { name: `Carboo seat ${seat.seatNumber}` } } })),
+    line_items: lineItems,
   }, { idempotencyKey: `carboo-booking-${booking.id}` });
   await prisma.payment.create({ data: { bookingId: booking.id, status: PaymentStatus.CHECKOUT_PENDING, amount: booking.totalAmount, currency: booking.currency, stripeCheckoutSessionId: session.id, checkoutUrl: session.url } });
   if (!session.url) throw new AppError("PAYMENT_SESSION_FAILED", "Stripe did not return a checkout link", 502);
@@ -40,7 +44,7 @@ export async function getCheckoutStatus(sessionId: string) {
   const session = await stripe.checkout.sessions.retrieve(sessionId);
   const payment = await prisma.payment.findUnique({ where: { stripeCheckoutSessionId: sessionId }, include: { booking: true } });
   if (!payment) throw new AppError("PAYMENT_NOT_FOUND", "Payment session not found", 404);
-  return { paymentStatus: session.payment_status, bookingStatus: payment.booking.status, bookingCode: payment.booking.bookingCode, amount: payment.booking.totalAmount, currency: payment.booking.currency };
+  return { paymentStatus: session.payment_status, paymentRecordStatus: payment.status, bookingStatus: payment.booking.status, bookingCode: payment.booking.bookingCode, amount: payment.booking.totalAmount, currency: payment.booking.currency };
 }
 
 export async function handleStripeWebhook(rawBody: Buffer, signature: string | undefined) {
@@ -58,7 +62,7 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string | u
     if (!holdValid) {
       if (payment.status === PaymentStatus.REFUND_PENDING) return;
       if (session.payment_intent && typeof session.payment_intent === "string") await stripe.refunds.create({ payment_intent: session.payment_intent, reason: "requested_by_customer", metadata: { bookingId: booking.id, automatic: "expired-seat-hold" } }, { idempotencyKey: `expired-hold-refund-${payment.id}` });
-      await prisma.payment.update({ where: { id: payment.id }, data: { status: PaymentStatus.REFUND_PENDING, stripePaymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : null, failureMessage: "Paid after the 10-minute seat hold expired; refund initiated." } });
+      await prisma.payment.update({ where: { id: payment.id }, data: { status: PaymentStatus.REFUND_PENDING, stripePaymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : null, failureMessage: "Paid after the 5-minute seat hold expired; refund initiated." } });
       return;
     }
     await prisma.$transaction(async tx => {

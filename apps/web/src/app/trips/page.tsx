@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { TripResults } from "@/components/TripResults";
+import { TripResults } from "@/components/trips/TripResults";
 
 type TripsPageProps = {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -22,9 +22,16 @@ export default function TripsPage(props: TripsPageProps) {
     return (
         <Suspense
             fallback={
-                <div className="container" style={{ padding: 70 }}>
-                    Finding rides…
-                </div>
+                <main className="bg-background min-h-screen px-5 py-20">
+                    <div className="container mx-auto max-w-7xl">
+                        <div className="animate-pulse space-y-5">
+                            <div className="bg-surface-light h-4 w-32 rounded" />
+                            <div className="bg-surface h-12 w-80 max-w-full rounded" />
+                            <div className="bg-surface h-32 rounded-xl" />
+                            <div className="bg-surface h-64 rounded-xl" />
+                        </div>
+                    </div>
+                </main>
             }
         >
             <TripsContent searchParams={props.searchParams} />

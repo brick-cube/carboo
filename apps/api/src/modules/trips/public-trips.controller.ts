@@ -21,8 +21,18 @@ export const publicTripSearchController = asyncHandler(async (req: Request, res:
 });
 
 export const publicTripDetailsController = asyncHandler(async (req: Request, res: Response) => {
-  const id = req.params.id;
-  const trip = await getPublicTripDetails(typeof id === "string" ? id : "");
+  const rawId = req.params.id;
+  let id = typeof rawId === "string" ? rawId : "";
+  // Express decodes the path once. Accept a second encoded layer from older
+  // clients that encoded template IDs before Axios encoded the URL again.
+  if (id.includes("%")) {
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // Keep the raw value so the request resolves to the normal not-found response.
+    }
+  }
+  const trip = await getPublicTripDetails(id);
   if (!trip) throw new AppError("TRIP_NOT_FOUND", "Trip not found or no longer available", 404);
   res.json({ success: true, data: trip });
 });

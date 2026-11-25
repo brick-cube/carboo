@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, BusFront, Save } from "lucide-react";
+import { ArrowLeft, BusFront, ImagePlus, LoaderCircle, Save, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Vehicle, VehiclePayload, VehicleStatus } from "../types/vehicle.types";
 import { useCreateVehicle, useUpdateVehicle, useUpdateVehicleStatus } from "../hooks/useVehicles";
 import { useSeatConfigurations } from "../../seat-configurations/hooks/useSeatConfigurations";
 import { getVehicleErrorMessage } from "../utils/vehicle.utils";
+import api from "../../../lib/api";
 
 export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
     const navigate = useNavigate();
@@ -30,8 +31,10 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
         amenitiesText: Array.isArray(vehicle?.amenities) ? vehicle.amenities.join(", ") : "",
         imageUrl: Array.isArray(vehicle?.images) ? String(vehicle.images[0] ?? "") : "",
     });
+    const [uploadingImage, setUploadingImage] = useState(false);
+    const [imageError, setImageError] = useState("");
     const mutation = isEdit ? updateMutation : createMutation;
-    const busy = mutation.isPending || updateStatusMutation.isPending;
+    const busy = mutation.isPending || updateStatusMutation.isPending || uploadingImage;
 
     useEffect(() => {
         if (!vehicle) return;
@@ -52,6 +55,39 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
 
     function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
         setForm((current) => ({ ...current, [key]: value }));
+    }
+
+    async function uploadCoverImage(file?: File) {
+        if (!file) return;
+        setImageError("");
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            setImageError("Choose a JPG, PNG, or WebP image.");
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            setImageError("The image must be 10 MB or smaller.");
+            return;
+        }
+
+        setUploadingImage(true);
+        try {
+            const response = await api.post("/uploads/cloudinary/sign");
+            const signed = response.data.data;
+            const body = new FormData();
+            body.append("file", file);
+            body.append("api_key", signed.apiKey);
+            body.append("timestamp", String(signed.timestamp));
+            body.append("folder", signed.folder);
+            body.append("signature", signed.signature);
+            const uploaded = await fetch(`https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`, { method: "POST", body });
+            const result = await uploaded.json();
+            if (!uploaded.ok || !result.secure_url) throw new Error(result.error?.message ?? "Cloudinary could not upload this image.");
+            set("imageUrl", result.secure_url);
+        } catch (uploadError) {
+            setImageError(uploadError instanceof Error ? uploadError.message : "Image upload failed. Please try again.");
+        } finally {
+            setUploadingImage(false);
+        }
     }
 
     async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -259,18 +295,35 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                             Separate amenities with commas.
                         </span>
                     </Field>
-                    <Field label="Primary image URL">
-                        <input
-                            type="url"
-                            value={form.imageUrl}
-                            onChange={(e) => set("imageUrl", e.target.value)}
-                            placeholder="https://..."
-                            className={inputClass}
-                        />
-                        <span className="mt-1 block text-xs text-slate-400">
-                            You can add image upload integration later.
-                        </span>
-                    </Field>
+                    <div>
+                        <span className="block text-sm font-medium text-slate-700">Cover image</span>
+                        <div className="mt-1.5 overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50">
+                            {form.imageUrl ? (
+                                <div className="relative h-48 bg-slate-100">
+                                    <img src={form.imageUrl} alt="Vehicle cover preview" className="h-full w-full object-cover" />
+                                    <button type="button" disabled={uploadingImage} onClick={() => set("imageUrl", "")} className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow hover:bg-white disabled:opacity-50">
+                                        <Trash2 size={14} /> Remove
+                                    </button>
+                                    {uploadingImage && <div className="absolute inset-0 grid place-items-center bg-slate-950/45 text-sm font-semibold text-white"><LoaderCircle className="mr-2 animate-spin" size={18} /> Uploading image…</div>}
+                                </div>
+                            ) : (
+                                <label className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 px-5 text-center text-slate-600 hover:bg-orange-50/50">
+                                    {uploadingImage ? <LoaderCircle size={25} className="animate-spin text-orange-500" /> : <ImagePlus size={26} className="text-orange-500" />}
+                                    <span className="text-sm font-semibold">{uploadingImage ? "Uploading to Cloudinary…" : "Upload a vehicle cover photo"}</span>
+                                    <span className="text-xs text-slate-400">JPG, PNG, or WebP · up to 10 MB</span>
+                                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploadingImage} onChange={(event) => { void uploadCoverImage(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
+                                </label>
+                            )}
+                            {form.imageUrl && !uploadingImage && (
+                                <label className="block cursor-pointer border-t border-slate-200 px-4 py-3 text-center text-xs font-semibold text-orange-700 hover:bg-orange-50">
+                                    Replace cover image
+                                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { void uploadCoverImage(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
+                                </label>
+                            )}
+                        </div>
+                        <span className="mt-2 block text-xs text-slate-400">The Cloudinary image URL is saved with the vehicle.</span>
+                        {imageError && <span role="alert" className="mt-2 block text-xs font-medium text-red-600">{imageError}</span>}
+                    </div>
                 </div>
             </section>
 

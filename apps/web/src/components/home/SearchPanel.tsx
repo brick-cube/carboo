@@ -1,9 +1,9 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, ChevronDown, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import api from "@/lib/api";
 
 type RouteOption = {
@@ -25,8 +25,10 @@ function formatLocalDate(date: Date) {
 
 export function SearchPanel({
     compact = false,
+    bgColorBlack = false,
 }: {
     compact?: boolean;
+    bgColorBlack?: boolean;
 }) {
     const router = useRouter();
 
@@ -35,49 +37,109 @@ export function SearchPanel({
     const [to, setTo] = useState("");
     const [date, setDate] = useState("");
     const [today, setToday] = useState("");
-    const [passengers, setPassengers] = useState("1");
+    const [passengers, setPassengers] = useState("");
 
+    // Read existing URL parameters and set today's minimum date.
     useEffect(() => {
         const now = new Date();
-        const tomorrow = new Date(now);
+        const todayDate = formatLocalDate(now);
 
-        tomorrow.setDate(tomorrow.getDate() + 1);
+        setToday(todayDate);
 
-        setToday(formatLocalDate(now));
-        setDate(formatLocalDate(tomorrow));
+        const params = new URLSearchParams(window.location.search);
 
+        const initialFrom = params.get("from") || "";
+        const initialTo = params.get("to") || "";
+        const initialDate = params.get("date") || "";
+        const initialPassengers = params.get("passengers") || "";
+
+        setFrom(initialFrom);
+        setTo(initialTo);
+
+        // Only accept a date that is today or later.
+        setDate(initialDate && initialDate >= todayDate ? initialDate : "");
+
+        // Passenger count must be between 1 and 8.
+        setPassengers(/^[1-8]$/.test(initialPassengers) ? initialPassengers : "");
+    }, []);
+
+    // Fetch routes without automatically selecting any route.
+    useEffect(() => {
         api.get("/public/routes")
             .then((response) => {
                 const data = response.data.data as RouteOption[];
 
-                setRoutes(data);
+                const orderedRoutes = data.map((route) => ({
+                    ...route,
+                    stops: [...route.stops].sort((a, b) => a.stopIndex - b.stopIndex),
+                }));
 
-                const stops = Array.from(
-                    new Set(
-                        data.flatMap((route) =>
-                            route.stops.map((stop) => stop.name)
-                        )
-                    )
-                );
-
-                setFrom(stops[0] ?? "");
-                setTo(stops[1] ?? "");
+                setRoutes(orderedRoutes);
             })
-            .catch(() => {});
+            .catch(() => {
+                setRoutes([]);
+            });
     }, []);
 
-    const stops = Array.from(
+    // Available origins.
+    const origins = Array.from(
         new Set(
-            routes.flatMap((route) =>
-                route.stops.map((stop) => stop.name)
-            )
-        )
+            routes.filter((route) => route.stops.length > 1).map((route) => route.stops[0]!.name),
+        ),
     );
+
+    // Available destinations based on selected origin.
+    function destinationsFor(origin: string) {
+        if (!origin) return [];
+
+        return Array.from(
+            new Set(
+                routes
+                    .filter((route) => route.stops[0]?.name === origin)
+                    .flatMap((route) => route.stops.slice(1).map((stop) => stop.name))
+                    .filter((stop) => stop !== origin),
+            ),
+        );
+    }
+
+    const destinations = destinationsFor(from);
+
+    // If a URL destination doesn't belong to the selected origin,
+    // don't show it as a valid selection.
+    useEffect(() => {
+        if (!from || !to) return;
+
+        if (!destinations.includes(to)) {
+            setTo("");
+        }
+    }, [from, to, routes]);
+
+    function selectOrigin(origin: string) {
+        setFrom(origin);
+        setTo("");
+    }
+
+    const passengerOptions = Array.from(
+        { length: 8 },
+        (_, index) => `${index + 1} ${index === 0 ? "Traveller" : "Travellers"}`,
+    );
+
+    const selectedPassengerLabel = passengers ? passengerOptions[Number(passengers) - 1] : "";
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
 
-        if (!from || !to || from === to || !date) return;
+        if (
+            !from ||
+            !to ||
+            from === to ||
+            !date ||
+            !passengers ||
+            !origins.includes(from) ||
+            !destinations.includes(to)
+        ) {
+            return;
+        }
 
         const params = new URLSearchParams({
             from,
@@ -86,16 +148,26 @@ export function SearchPanel({
             passengers,
         });
 
-        router.push(`/trips?${params}`);
+        router.push(`/trips?${params.toString()}`);
     }
 
+    const fieldClass = `h-[46px] w-full min-w-0 rounded-lg border ${
+        bgColorBlack
+            ? "bg-background border-border text-gray-300"
+            : "bg-white border-gray-200 text-black"
+    } px-3 text-[13px] font-medium outline-none transition-all duration-200 hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/15`;
+
     const labelClass =
-        "mb-2 block px-1 text-[10px] font-bold uppercase tracking-[0.15em] text-[#94835b]";
+        "mb-2 block px-1 text-[10px] font-bold uppercase tracking-[0.15em] text-muted";
 
-    const fieldClass =
-        "h-[42px] w-full min-w-0 appearance-none rounded-lg border border-transparent bg-transparent px-2.5 text-[14px] font-medium text-[#3d3217] outline-none transition-all duration-200 hover:bg-[#ffcd18]/[0.07] focus:border-[#eee4c5] focus:bg-white/80 focus:ring-2 focus:ring-[#ffcd18]/15";
-
-    const selectClass = `${fieldClass} pr-8`;
+    const canSearch =
+        Boolean(from) &&
+        Boolean(to) &&
+        from !== to &&
+        Boolean(date) &&
+        Boolean(passengers) &&
+        origins.includes(from) &&
+        destinations.includes(to);
 
     return (
         <form
@@ -107,70 +179,34 @@ export function SearchPanel({
             }`}
         >
             {/* Departure */}
-            <label className="block min-w-0 lg:pr-4">
-                <span className={labelClass}>
-                    Leaving from
-                </span>
-
-                <div className="relative">
-                    <select
-                        required
-                        value={from}
-                        onChange={(e) => setFrom(e.target.value)}
-                        className={selectClass}
-                    >
-                        <option value="">Choose a city</option>
-
-                        {stops.map((stop) => (
-                            <option key={stop} value={stop}>
-                                {stop}
-                            </option>
-                        ))}
-                    </select>
-
-                    <ChevronDown
-                        size={15}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#a89565]"
-                    />
-                </div>
-            </label>
+            <div className="min-w-0 lg:pr-4">
+                <CustomSelect
+                    label="Leaving from"
+                    value={from}
+                    options={origins}
+                    onChange={selectOrigin}
+                    placeholder="Select departure city"
+                    disabled={origins.length === 0}
+                    frontBgBlack={bgColorBlack}
+                />
+            </div>
 
             {/* Destination */}
-            <label className={`block min-w-0 lg:border-l lg:border-[#eee4c5] lg:px-4`}>
-                <span className={labelClass}>
-                    Going to
-                </span>
-
-                <div className="relative">
-                    <select
-                        required
-                        value={to}
-                        onChange={(e) => setTo(e.target.value)}
-                        className={selectClass}
-                    >
-                        <option value="">Choose a city</option>
-
-                        {stops
-                            .filter((stop) => stop !== from)
-                            .map((stop) => (
-                                <option key={stop} value={stop}>
-                                    {stop}
-                                </option>
-                            ))}
-                    </select>
-
-                    <ChevronDown
-                        size={15}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#a89565]"
-                    />
-                </div>
-            </label>
+            <div className="min-w-0 lg:border-l lg:border-gray-300 lg:px-4">
+                <CustomSelect
+                    label="Going to"
+                    value={to}
+                    options={destinations}
+                    onChange={setTo}
+                    placeholder={from ? "Select destination" : "Select departure first"}
+                    disabled={!from || destinations.length === 0}
+                    frontBgBlack={bgColorBlack}
+                />
+            </div>
 
             {/* Travel date */}
-            <label className="block min-w-0 lg:border-l lg:border-[#eee4c5] lg:px-4">
-                <span className={labelClass}>
-                    Travel date
-                </span>
+            <label className="block min-w-0 lg:border-l lg:border-gray-300 lg:px-4">
+                <span className={labelClass}>Travel date</span>
 
                 <input
                     required
@@ -178,50 +214,39 @@ export function SearchPanel({
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className={fieldClass}
+                    className={`${fieldClass} ${bgColorBlack ? "dark-calendar" : "light-calendar"}`}
                 />
             </label>
 
             {/* Passengers */}
-            <label className="block min-w-0 lg:border-l lg:border-[#eee4c5] lg:px-4">
-                <span className={labelClass}>
-                    Passengers
-                </span>
+            <div className="min-w-0 lg:border-l lg:border-gray-300 lg:px-4">
+                <CustomSelect
+                    label="Passengers"
+                    value={selectedPassengerLabel}
+                    options={passengerOptions}
+                    onChange={(value) => {
+                        const index = passengerOptions.indexOf(value);
 
-                <div className="relative">
-                    <select
-                        value={passengers}
-                        onChange={(e) => setPassengers(e.target.value)}
-                        className={selectClass}
-                    >
-                        {Array.from({ length: 8 }, (_, i) => (
-                            <option key={i + 1} value={i + 1}>
-                                {i + 1} {i === 0 ? "Traveller" : "Travellers"}
-                            </option>
-                        ))}
-                    </select>
-
-                    <ChevronDown
-                        size={15}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#a89565]"
-                    />
-                </div>
-            </label>
+                        setPassengers(index >= 0 ? String(index + 1) : "");
+                    }}
+                    placeholder="Select passengers"
+                    frontBgBlack={bgColorBlack}
+                />
+            </div>
 
             {/* Search button */}
             <div
-                className={`lg:border-l lg:border-[#eee4c5] lg:pl-4 ${
+                className={`lg:border-l lg:border-gray-300 lg:pl-4 ${
                     compact ? "" : "sm:col-span-2 lg:col-span-1"
                 }`}
             >
                 <button
                     type="submit"
-                    disabled={!date || !from || !to || from === to}
-                    className="group flex h-[46px] w-full items-center justify-center gap-3 whitespace-nowrap rounded-xl bg-[#ffcd18] px-5 text-[13px] font-bold text-[#3d3217] shadow-sm transition-all duration-300 hover:bg-[#ffdf57] hover:shadow-[0_6px_20px_rgba(197,139,40,0.18)] disabled:cursor-not-allowed disabled:opacity-50 lg:min-w-[150px]"
+                    disabled={!canSearch}
+                    className="group bg-primary text-background hover:bg-primary-hover flex h-[46px] w-full items-center justify-center gap-3 rounded-lg px-5 text-[13px] font-bold whitespace-nowrap shadow-sm transition-all duration-300 hover:shadow-[0_6px_20px_rgba(255,205,24,0.18)] disabled:cursor-not-allowed disabled:opacity-50 lg:min-w-[150px]"
                 >
                     Search rides
-
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#3d3217]/10 transition-all duration-300 group-hover:translate-x-0.5 group-hover:bg-[#3d3217]/15">
+                    <span className="bg-background/10 flex h-7 w-7 items-center justify-center rounded-md transition-all duration-300 group-hover:translate-x-0.5">
                         <ArrowUpRight size={16} />
                     </span>
                 </button>

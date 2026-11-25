@@ -7,7 +7,7 @@ export default function Home() {
     return (
         <main className="home-page">
             <Hero />
-            <div className="max-w-7xl mx-auto">
+            <div className="mx-auto max-w-7xl">
                 <RoutesSection />
                 <HowItWorks />
                 <HomeCTA />

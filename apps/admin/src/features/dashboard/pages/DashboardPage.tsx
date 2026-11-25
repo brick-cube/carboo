@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BusFront, CalendarDays, Clock3, Plus, Route, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import api from "../../../lib/api";
+import BaggageOptionsCard from "../components/BaggageOptionsCard";
 
 interface Vehicle {
     id: string;
@@ -418,6 +419,8 @@ export default function DashboardPage() {
                     </div>
                 </div>
             </section>
+
+            <BaggageOptionsCard />
 
             <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
                 <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-5">

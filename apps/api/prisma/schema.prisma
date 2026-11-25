@@ -718,6 +718,23 @@ model SeatLock {
 // BOOKINGS
 // ======================================================
 
+model BaggageOption {
+  id       String  @id @default(uuid()) @db.Uuid
+  weightKg Decimal @db.Decimal(5, 2)
+  price    Decimal @default(0) @db.Decimal(10, 2)
+  currency String  @default("CAD") @db.VarChar(3)
+  isActive Boolean @default(true)
+  sortOrder Int    @default(0)
+
+  bookings Booking[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([isActive, sortOrder])
+  @@map("baggage_options")
+}
+
 model Booking {
   id String @id @default(uuid()) @db.Uuid
 
@@ -749,6 +766,11 @@ model Booking {
   tax         Decimal @default(0) @db.Decimal(12, 2)
   totalAmount Decimal @db.Decimal(12, 2)
 
+  baggageOptionId             String?  @db.Uuid
+  baggageWeightKg             Decimal  @default(0) @db.Decimal(5, 2)
+  baggagePricePerPassenger    Decimal  @default(0) @db.Decimal(10, 2)
+  baggageTotal                Decimal  @default(0) @db.Decimal(10, 2)
+
   // Expiry of the temporary seat reservation.
   expiresAt DateTime? @db.Timestamptz(6)
 
@@ -756,6 +778,8 @@ model Booking {
   cancelledAt DateTime? @db.Timestamptz(6)
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Restrict)
+
+  baggageOption BaggageOption? @relation(fields: [baggageOptionId], references: [id], onDelete: SetNull)
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
@@ -774,6 +798,7 @@ model Booking {
   @@index([userId, createdAt])
   @@index([customerEmail])
   @@index([status, expiresAt])
+  @@index([baggageOptionId])
   @@map("bookings")
 }
 
