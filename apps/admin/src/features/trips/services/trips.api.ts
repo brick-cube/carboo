@@ -1,7 +1,6 @@
 import api from "../../../lib/api";
 import type {
     CreateTripPayload,
-    GenerateTripsPayload,
     Trip,
     TripListParams,
     TripStatus,
@@ -51,24 +50,6 @@ export async function updateTripDetails(
 ): Promise<Trip> {
     const { data } = await api.patch(`/trips/${id}`, payload);
     return unwrap<Trip>(data);
-}
-
-export async function generateTrips(templateId: string, payload: GenerateTripsPayload) {
-    const { data } = await api.post(`/trip-templates/${templateId}/generate`, payload);
-    return unwrap<any>(data);
-}
-
-export async function getTripTemplates() {
-    const { data } = await api.get("/trip-templates", {
-        params: { page: 1, limit: 100, status: "ACTIVE" },
-    });
-    const result = unwrap<any>(data);
-    return (Array.isArray(result) ? result : (result?.items ?? result?.templates ?? [])) as Array<{
-        id: string;
-        name: string;
-        route?: { name: string };
-        vehicle?: { name: string };
-    }>;
 }
 
 export async function getRoutes() {

@@ -42,6 +42,12 @@ const envSchema = z.object({
     AUTH_REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_SECURE: z.enum(["true", "false"]).default("false"),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
+    SMTP_FROM: z.string().email().optional(),
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
@@ -69,6 +75,7 @@ export const env = {
         .filter(Boolean),
 
     TRUST_PROXY: parsed.data.TRUST_PROXY === "true",
+    SMTP_SECURE: parsed.data.SMTP_SECURE === "true",
 };
 
 export type Environment = typeof env;

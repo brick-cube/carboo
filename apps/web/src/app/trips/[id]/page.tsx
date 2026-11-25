@@ -9,13 +9,10 @@ export default async function TripPage({
     params: Promise<{ id: string }>;
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [{ id }, query] = await Promise.all([
-        params,
-        searchParams,
-    ]);
+    const [{ id }, query] = await Promise.all([params, searchParams]);
 
     const getValue = (value: string | string[] | undefined) =>
-        Array.isArray(value) ? value[0] ?? "" : value ?? "";
+        Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 
     return (
         <TripDetail

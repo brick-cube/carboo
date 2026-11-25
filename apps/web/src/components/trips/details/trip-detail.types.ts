@@ -37,7 +37,15 @@ export type Trip = {
             canvasHeight: number;
             elements: Array<{
                 id: string;
-                type: "AISLE" | "DOOR" | "STAIRCASE" | "DRIVER_AREA" | "WHEEL" | "WINDOW" | "TABLE" | "OTHER";
+                type:
+                    | "AISLE"
+                    | "DOOR"
+                    | "STAIRCASE"
+                    | "DRIVER_AREA"
+                    | "WHEEL"
+                    | "WINDOW"
+                    | "TABLE"
+                    | "OTHER";
                 label: string | null;
                 x: number;
                 y: number;

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Search, WandSparkles } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { useTrips } from "../hooks/useTrips";
 import type { TripStatus } from "../types/trip.types";
 import TripStatusBadge from "../components/TripStatusBadge";
@@ -40,17 +40,11 @@ export default function TripsPage() {
                     </p>
                     <h1 className="mt-1 text-2xl font-bold text-slate-900">Trips</h1>
                     <p className="mt-1 text-sm text-slate-500">
-                        Dated departures are the bookable inventory generated from recurring
-                        templates or created for one-off service.
+                        Dated departures appear here when a customer selects a recurring service
+                        date or when you create a one-off trip.
                     </p>
                 </div>
                 <div className="flex gap-2">
-                    <Link
-                        to="/trips/generate"
-                        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700"
-                    >
-                        <WandSparkles size={16} /> Generate from template
-                    </Link>
                     <Link
                         to="/trips/new"
                         className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white"
@@ -150,8 +144,8 @@ export default function TripsPage() {
                                         colSpan={7}
                                         className="px-3 py-12 text-center text-slate-500"
                                     >
-                                        No trips found. Create a trip or generate trips from a
-                                        template.
+                                        No dated trips yet. Recurring service dates become trips as
+                                        customers select them; you can also create a one-off trip.
                                     </td>
                                 </tr>
                             ) : (

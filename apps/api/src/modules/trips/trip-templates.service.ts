@@ -106,6 +106,126 @@ function isScheduledDate(
   return weekdays.includes(weekday);
 }
 
+type VehicleTemplateSchedule = {
+  name: string;
+  vehicleId: string;
+  recurrenceType: "DAILY" | "WEEKLY" | "CUSTOM";
+  weekdays: number[];
+  startsOn: Date | string;
+  endsOn: Date | string | null;
+  departureTime: string;
+  arrivalTime: string;
+  arrivalDayOffset: number;
+  timeZone: string;
+};
+
+function shiftDate(value: string, days: number) {
+  const shifted = dateFromString(value);
+  shifted.setUTCDate(shifted.getUTCDate() + days);
+  return dateString(shifted);
+}
+
+function scheduleRunsOn(schedule: VehicleTemplateSchedule, date: string) {
+  return (
+    date >= dateString(schedule.startsOn) &&
+    (!schedule.endsOn || date <= dateString(schedule.endsOn)) &&
+    isScheduledDate(date, schedule.recurrenceType, schedule.weekdays)
+  );
+}
+
+function occurrenceWindow(schedule: VehicleTemplateSchedule, date: string) {
+  try {
+    const startsAt = localDateTimeToUtc(date, schedule.departureTime, schedule.timeZone);
+    const arrivalDate = shiftDate(date, schedule.arrivalDayOffset);
+    const endsAt = localDateTimeToUtc(arrivalDate, schedule.arrivalTime, schedule.timeZone);
+    return endsAt > startsAt ? { startsAt, endsAt } : null;
+  } catch (error) {
+    if (error instanceof AppError && error.code === "INVALID_LOCAL_DEPARTURE_TIME") return null;
+    throw error;
+  }
+}
+
+async function ensureVehicleTemplateAvailability(
+  tx: Prisma.TransactionClient,
+  schedule: VehicleTemplateSchedule,
+  excludedTemplateId?: string,
+) {
+  const candidates = await tx.tripTemplate.findMany({
+    where: {
+      vehicleId: schedule.vehicleId,
+      status: { not: TripTemplateStatus.ARCHIVED },
+      ...(excludedTemplateId ? { id: { not: excludedTemplateId } } : {}),
+    },
+    select: {
+      id: true,
+      name: true,
+      vehicleId: true,
+      recurrenceType: true,
+      weekdays: true,
+      startsOn: true,
+      endsOn: true,
+      departureTime: true,
+      arrivalTime: true,
+      arrivalDayOffset: true,
+      timeZone: true,
+    },
+  });
+
+  const scheduleStart = dateString(schedule.startsOn);
+  const scheduleEnd = schedule.endsOn ? dateString(schedule.endsOn) : null;
+
+  for (const candidate of candidates) {
+    const candidateStart = dateString(candidate.startsOn);
+    const candidateEnd = candidate.endsOn ? dateString(candidate.endsOn) : null;
+    const commonStart = scheduleStart > candidateStart ? scheduleStart : candidateStart;
+    const finiteEnds = [scheduleEnd, candidateEnd].filter((end): end is string => !!end);
+    const commonEnd = finiteEnds.length
+      ? finiteEnds.reduce((earlier, end) => (end < earlier ? end : earlier))
+      : null;
+
+    // A journey can arrive up to seven days after departure, with timezone offsets
+    // adding a calendar-day edge. Allow that edge when service date ranges do not meet.
+    if (commonEnd && shiftDate(commonEnd, 8) < shiftDate(commonStart, 0)) continue;
+
+    const scanStart = shiftDate(commonStart, -8);
+    const scanLimit = shiftDate(commonStart, 400);
+    const scanEnd = commonEnd && commonEnd < scanLimit ? shiftDate(commonEnd, 8) : scanLimit;
+    const scheduleWindows: Array<{ startsAt: Date; endsAt: Date }> = [];
+    const candidateWindows: Array<{ startsAt: Date; endsAt: Date }> = [];
+    const cursor = dateFromString(scanStart);
+    const end = dateFromString(scanEnd);
+
+    while (cursor <= end) {
+      const date = dateString(cursor);
+      if (scheduleRunsOn(schedule, date)) {
+        const window = occurrenceWindow(schedule, date);
+        if (window) scheduleWindows.push(window);
+      }
+      if (scheduleRunsOn(candidate, date)) {
+        const window = occurrenceWindow(candidate, date);
+        if (window) candidateWindows.push(window);
+      }
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+
+    const overlapping = scheduleWindows.some((scheduledWindow) =>
+      candidateWindows.some(
+        (candidateWindow) =>
+          scheduledWindow.startsAt < candidateWindow.endsAt &&
+          candidateWindow.startsAt < scheduledWindow.endsAt,
+      ),
+    );
+
+    if (overlapping) {
+      throw new AppError(
+        "VEHICLE_TEMPLATE_OVERLAP",
+        `Vehicle is already assigned to the recurring service “${candidate.name}” during an overlapping departure window`,
+        409,
+      );
+    }
+  }
+}
+
 async function validateTemplateReferences(
   vehicleId: string,
   routeId: string,
@@ -188,8 +308,10 @@ export async function createTripTemplate(
     input.stops,
   );
 
-  return prisma.tripTemplate.create({
-    data: {
+  return prisma.$transaction(async (tx) => {
+    await ensureVehicleTemplateAvailability(tx, input);
+    return tx.tripTemplate.create({
+      data: {
       name: input.name,
       description: input.description ?? null,
       vehicleId: input.vehicleId,
@@ -211,14 +333,15 @@ export async function createTripTemplate(
       fares: {
         create: mapTemplateFares(input.fares),
       },
-    },
-    include: {
-      vehicle: true,
-      route: true,
-      stops: { orderBy: { stopIndex: "asc" } },
-      fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] },
-    },
-  });
+      },
+      include: {
+        vehicle: true,
+        route: true,
+        stops: { orderBy: { stopIndex: "asc" } },
+        fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] },
+      },
+    });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
 export async function listTripTemplates(query: {
@@ -345,7 +468,25 @@ export async function updateTripTemplate(
 
   await validateTemplateReferences(vehicleId, routeId, mergedStops);
 
+  const availabilitySchedule: VehicleTemplateSchedule = {
+    name: input.name ?? existing.name,
+    vehicleId,
+    recurrenceType: input.recurrenceType ?? existing.recurrenceType,
+    weekdays: input.weekdays ?? existing.weekdays,
+    startsOn: input.startsOn ? dateFromString(input.startsOn) : existing.startsOn,
+    endsOn: input.endsOn !== undefined
+      ? (input.endsOn ? dateFromString(input.endsOn) : null)
+      : existing.endsOn,
+    departureTime,
+    arrivalTime,
+    arrivalDayOffset,
+    timeZone: input.timeZone ?? existing.timeZone,
+  };
+
   return prisma.$transaction(async (tx) => {
+    if (existing.status !== TripTemplateStatus.ARCHIVED) {
+      await ensureVehicleTemplateAvailability(tx, availabilitySchedule, id);
+    }
     return tx.tripTemplate.update({
       where: { id },
       data: {
@@ -387,19 +528,25 @@ export async function updateTripTemplate(
         fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] },
       },
     });
-  });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
 export async function updateTripTemplateStatus(
   id: string,
   status: TripTemplateStatus,
 ) {
-  await getTripTemplate(id);
+  const template = await getTripTemplate(id);
 
-  return prisma.tripTemplate.update({
-    where: { id },
-    data: { status },
-  });
+  return prisma.$transaction(async (tx) => {
+    if (status === TripTemplateStatus.ACTIVE) {
+      await ensureVehicleTemplateAvailability(tx, template, id);
+    }
+
+    return tx.tripTemplate.update({
+      where: { id },
+      data: { status },
+    });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
 export async function generateTripsFromTemplate(
@@ -412,7 +559,7 @@ export async function generateTripsFromTemplate(
   if (template.status !== TripTemplateStatus.ACTIVE) {
     throw new AppError(
       "TEMPLATE_NOT_ACTIVE",
-      "Only active templates can generate trips",
+      "Only active recurring services can be booked",
       400,
     );
   }
@@ -426,7 +573,7 @@ export async function generateTripsFromTemplate(
   if (range.length > 90) {
     throw new AppError(
       "DATE_RANGE_TOO_LARGE",
-      "Generate trips for a maximum of 90 days at a time",
+      "Recurring service dates can only be materialized within a 90-day window",
       400,
     );
   }

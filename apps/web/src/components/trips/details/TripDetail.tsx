@@ -6,11 +6,12 @@ import api from "@/lib/api";
 import TripHeader from "./TripHeader";
 import PassengerSelector from "./PassengerSelector";
 import VehicleSeatMap from "./VehicleSeatMap";
-import SelectedSeats from "./SelectedSeats";
 import PassengerDetailsForm from "./PassengerDetailsForm";
 import BookingSummary from "./BookingSummary";
 import type { BaggageOption, Hold, Seat, Trip, TripDetailProps } from "./trip-detail.types";
 import BaggageSelector from "./BaggageSelector";
+import CheckoutRedirectScreen from "./CheckoutRedirectScreen";
+import { formatCad } from "@/lib/currency";
 
 export default function TripDetail({ id, from, to, passengers }: TripDetailProps) {
     const [trip, setTrip] = useState<Trip | null>(null),
@@ -67,6 +68,22 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
         };
     }, [id]);
     useEffect(() => {
+        if (!window.localStorage.getItem("carboo.accessToken")) return;
+        let active = true;
+        api.get("/auth/me")
+            .then((response) => {
+                if (!active) return;
+                const user = response.data.data.user;
+                setName((current) => current || user?.name || "");
+                setEmail((current) => current || user?.email || "");
+                setPhone((current) => current || user?.phone || "");
+            })
+            .catch(() => undefined);
+        return () => {
+            active = false;
+        };
+    }, []);
+    useEffect(() => {
         if (!trip || hold) return;
         const interval = window.setInterval(() => {
             if (document.visibilityState !== "visible") return;
@@ -92,7 +109,8 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
                                             segment.status === "AVAILABLE" ||
                                             (segment.status === "LOCKED" &&
                                                 !!segment.lock?.expiresAt &&
-                                                new Date(segment.lock.expiresAt).getTime() < Date.now()),
+                                                new Date(segment.lock.expiresAt).getTime() <
+                                                    Date.now()),
                                     )
                                 );
                             }),
@@ -103,9 +121,7 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
         }, 15000);
         return () => window.clearInterval(interval);
     }, [id, Boolean(trip), Boolean(hold), fromIndex, toIndex]);
-    const currency = "CAD";
-    const money = (n: number) =>
-        new Intl.NumberFormat("en-CA", { style: "currency", currency }).format(n);
+    const money = (n: number) => formatCad(n);
     const displaySeats: Seat[] = trip?.vehicle.seatConfiguration?.seats
         ? trip.vehicle.seatConfiguration.seats.map((configuredSeat) => {
               const vehicleSeat = trip.vehicle.seats.find(
@@ -206,7 +222,22 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
                 customerEmail: email,
                 customerPhone: phone || undefined,
             });
-            setHold(result.data.data);
+            const createdHold = result.data.data as Hold;
+            window.scrollTo({ top: 0, behavior: "auto" });
+            setHold(createdHold);
+            try {
+                const checkout = await api.post(
+                    `/public/bookings/${createdHold.bookingId}/checkout`,
+                );
+                window.location.assign(checkout.data.data.checkoutUrl);
+            } catch (checkoutError: unknown) {
+                setError(
+                    getErrorMessage(
+                        checkoutError,
+                        "Secure payment could not be started. Your seat hold may have expired.",
+                    ),
+                );
+            }
         } catch (e: unknown) {
             setError(getErrorMessage(e, "We couldn't reserve your seats. Please try again."));
         } finally {
@@ -246,91 +277,101 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
                 Loading your journey...
             </div>
         );
+    if (hold)
+        return (
+            <CheckoutRedirectScreen
+                hold={hold}
+                timeZone={trip.timeZone}
+                busy={busy}
+                error={error}
+                onRetry={pay}
+            />
+        );
     return (
         <main className="mx-auto w-full max-w-7xl px-4 py-5 pb-12 sm:px-6 sm:py-7">
-            {!hold && <>
-            <Link
-                href="/trips"
-                className="text-muted hover:text-foreground mb-4 inline-flex items-center gap-2 text-[11px] font-medium transition-colors"
-            >
-                <ArrowLeft size={16} />
-                Back to available rides
-            </Link>
-            <TripHeader
-                trip={trip}
-                fromIndex={fromIndex}
-                toIndex={toIndex}
-                passengerCount={passengerCount}
-                availableSeatCount={availableSeats.length}
-            />
-            </>}
-            <div className={`mt-4 items-start gap-4 ${hold ? "mx-auto max-w-xl" : "grid lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_340px] xl:gap-4"}`}>
-                {!hold && <>
-                <div className="min-w-0">
-                    <VehicleSeatMap
-                        seats={displaySeats}
-                        elements={trip.vehicle.seatConfiguration?.elements ?? []}
-                        canvasWidth={trip.vehicle.seatConfiguration?.canvasWidth ?? 600}
-                        canvasHeight={trip.vehicle.seatConfiguration?.canvasHeight ?? 400}
-                        selected={selected}
+            {!hold && (
+                <>
+                    <Link
+                        href="/trips"
+                        className="text-muted hover:text-foreground mb-4 inline-flex items-center gap-2 text-[11px] font-medium transition-colors"
+                    >
+                        <ArrowLeft size={16} />
+                        Back to available rides
+                    </Link>
+                    <TripHeader
+                        trip={trip}
+                        fromIndex={fromIndex}
+                        toIndex={toIndex}
                         passengerCount={passengerCount}
-                        isAvailable={isAvailable}
-                        fareFor={fareFor}
-                        money={money}
-                        disabled={!!hold}
-                        onToggle={toggleSeat}
+                        availableSeatCount={availableSeats.length}
                     />
-                    <div className="mt-3">
-                        <SelectedSeats
-                            seats={displaySeats}
-                            selectedIds={selected}
-                            passengerCount={passengerCount}
-                        />
-                    </div>
-                </div>
-                <div className="min-w-0 space-y-3">
-                    <PassengerSelector
-                        count={passengerCount}
-                        max={availableSeats.length}
-                        disabled={!!hold}
-                        onChange={changePassengerCount}
+                </>
+            )}
+            <div
+                className={`mt-4 items-start gap-4 ${hold ? "mx-auto max-w-xl" : "grid lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)minmax(0,1fr)] xl:gap-4"}`}
+            >
+                {!hold && (
+                    <>
+                        <div className="min-w-0">
+                            <VehicleSeatMap
+                                seats={displaySeats}
+                                elements={trip.vehicle.seatConfiguration?.elements ?? []}
+                                canvasWidth={trip.vehicle.seatConfiguration?.canvasWidth ?? 600}
+                                canvasHeight={trip.vehicle.seatConfiguration?.canvasHeight ?? 400}
+                                selected={selected}
+                                passengerCount={passengerCount}
+                                isAvailable={isAvailable}
+                                fareFor={fareFor}
+                                money={money}
+                                disabled={!!hold}
+                                onToggle={toggleSeat}
+                            />
+                        </div>
+                        <div className="min-w-0 space-y-3">
+                            <PassengerSelector
+                                count={passengerCount}
+                                max={availableSeats.length}
+                                disabled={!!hold}
+                                onChange={changePassengerCount}
+                            />
+                            <BaggageSelector
+                                options={baggageOptions}
+                                selectedId={selectedBaggageId}
+                                loading={baggageLoading}
+                                error={baggageError ? "Baggage options unavailable" : undefined}
+                                disabled={!!hold}
+                                onChange={setSelectedBaggageId}
+                            />
+                            <PassengerDetailsForm
+                                name={name}
+                                email={email}
+                                phone={phone}
+                                disabled={!!hold}
+                                onNameChange={setName}
+                                onEmailChange={setEmail}
+                                onPhoneChange={setPhone}
+                                onSubmit={submitBooking}
+                            />
+                        </div>
+                    </>
+                )}
+                <div
+                    className={`min-w-0 ${hold ? "" : "lg:col-span-2 xl:sticky xl:top-20 xl:col-span-1"}`}
+                >
+                    <BookingSummary
+                        trip={trip}
+                        fromIndex={fromIndex}
+                        toIndex={toIndex}
+                        passengerCount={passengerCount}
+                        selectedSeats={selectedSeats}
+                        total={total}
+                        baggageOption={selectedBaggage}
+                        baggageTotal={baggageTotal}
+                        hold={hold}
+                        busy={busy}
+                        error={error}
+                        onPay={pay}
                     />
-                    <BaggageSelector
-                        options={baggageOptions}
-                        selectedId={selectedBaggageId}
-                        loading={baggageLoading}
-                        error={baggageError ? "Baggage options unavailable" : undefined}
-                        disabled={!!hold}
-                        onChange={setSelectedBaggageId}
-                    />
-                    <PassengerDetailsForm
-                        name={name}
-                        email={email}
-                        phone={phone}
-                        disabled={!!hold}
-                        onNameChange={setName}
-                        onEmailChange={setEmail}
-                        onPhoneChange={setPhone}
-                        onSubmit={submitBooking}
-                    />
-                </div>
-                </>}
-                <div className={`min-w-0 ${hold ? "" : "lg:col-span-2 xl:col-span-1 xl:sticky xl:top-20"}`}>
-                <BookingSummary
-                    trip={trip}
-                    fromIndex={fromIndex}
-                    toIndex={toIndex}
-                    passengerCount={passengerCount}
-                    selectedSeats={selectedSeats}
-                    total={total}
-                    baggageOption={selectedBaggage}
-                    baggageTotal={baggageTotal}
-                    currency={currency}
-                    hold={hold}
-                    busy={busy}
-                    error={error}
-                    onPay={pay}
-                />
                 </div>
             </div>
         </main>

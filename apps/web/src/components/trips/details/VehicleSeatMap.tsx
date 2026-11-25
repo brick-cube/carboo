@@ -102,9 +102,12 @@ function getElementAppearance(element: VehicleLayoutElement) {
 }
 
 const seatAppearance: Record<string, string> = {
-    REGULAR: "border-slate-300 bg-slate-100 text-slate-700 hover:border-slate-500 hover:bg-slate-200",
-    PREMIUM: "border-amber-400 bg-amber-100 text-amber-800 hover:border-amber-500 hover:bg-amber-200",
-    SLEEPER: "border-violet-400 bg-violet-100 text-violet-800 hover:border-violet-500 hover:bg-violet-200",
+    REGULAR:
+        "border-slate-300 bg-slate-100 text-slate-700 hover:border-slate-500 hover:bg-slate-200",
+    PREMIUM:
+        "border-amber-400 bg-amber-100 text-amber-800 hover:border-amber-500 hover:bg-amber-200",
+    SLEEPER:
+        "border-violet-400 bg-violet-100 text-violet-800 hover:border-violet-500 hover:bg-violet-200",
     RECLINER: "border-sky-400 bg-sky-100 text-sky-800 hover:border-sky-500 hover:bg-sky-200",
     DRIVER: "border-slate-500 bg-slate-300 text-slate-800 hover:border-slate-600 hover:bg-slate-400",
     STAFF: "border-rose-400 bg-rose-100 text-rose-800 hover:border-rose-500 hover:bg-rose-200",
@@ -137,10 +140,7 @@ export default function VehicleSeatMap({
     // The admin builder stores a portrait canvas (360 × 760 by default). Fit
     // that exact canvas inside the van body so percentages and rotations map
     // to the same coordinates the admin configured, without stretching it.
-    const canvasWidthPercent = Math.min(
-        72,
-        76 * (safeWidth / safeHeight) / (500 / 800),
-    );
+    const canvasWidthPercent = Math.min(72, (76 * (safeWidth / safeHeight)) / (500 / 800));
     const canvasHeightPercent = canvasWidthPercent * (500 / 800) * (safeHeight / safeWidth);
     const layoutElements = Array.isArray(elements) ? elements : [];
     const vehicleSeats = Array.isArray(seats) ? seats : [];
@@ -213,7 +213,9 @@ export default function VehicleSeatMap({
                                 key={type}
                                 className="border-border bg-background text-muted flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-medium"
                             >
-                                <i className={`size-3 rounded border border-black/10 ${seatSwatch[type] ?? seatSwatch.REGULAR}`} />
+                                <i
+                                    className={`size-3 rounded border border-black/10 ${seatSwatch[type] ?? seatSwatch.REGULAR}`}
+                                />
                                 {formatSeatType(type)}
                             </span>
                         ))}
@@ -475,7 +477,8 @@ export default function VehicleSeatMap({
                                                 ? "border-primary bg-primary text-background shadow-primary/20 shadow-lg"
                                                 : !available
                                                   ? `${seatAppearance[seat.seatType] ?? seatAppearance.REGULAR} cursor-not-allowed opacity-40 grayscale-[35%]`
-                                                  : seatAppearance[seat.seatType] ?? seatAppearance.REGULAR
+                                                  : (seatAppearance[seat.seatType] ??
+                                                    seatAppearance.REGULAR)
                                         } ${disabled ? "cursor-not-allowed" : ""}`}
                                         style={getSeatPosition(seat)}
                                     >

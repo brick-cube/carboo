@@ -4,7 +4,6 @@ import { asyncHandler } from "../../common/utils/async-handler.js";
 import { AppError } from "../../common/errors/app-error.js";
 import {
     createTripTemplateSchema,
-    generateTripsSchema,
     templateIdSchema,
     templateListSchema,
     templateStatusSchema,
@@ -12,7 +11,6 @@ import {
 } from "./trip-templates.validation.js";
 import {
     createTripTemplate,
-    generateTripsFromTemplate,
     getTripTemplate,
     listTripTemplates,
     updateTripTemplate,
@@ -106,20 +104,3 @@ export const updateTripTemplateStatusController = asyncHandler(
     },
 );
 
-export const generateTripsController = asyncHandler(
-    async (req: Request, res: Response) => {
-        const { id } = templateIdSchema.parse(req.params);
-        const { fromDate, toDate } = generateTripsSchema.parse(req.body);
-
-        const result = await generateTripsFromTemplate(
-            id,
-            fromDate,
-            toDate,
-        );
-
-        res.status(200).json({
-            success: true,
-            data: result,
-        });
-    },
-);

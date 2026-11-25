@@ -1,8 +1,19 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CalendarClock, LogOut, Save, UserRound } from "lucide-react";
+import {
+    Armchair,
+    ArrowRight,
+    CalendarClock,
+    LogOut,
+    MapPin,
+    Save,
+    UserRound,
+    X,
+} from "lucide-react";
 import api from "@/lib/api";
+import { notifyAuthChanged } from "@/lib/auth-events";
+import { formatCad } from "@/lib/currency";
 
 type User = { id: string; name: string; email: string; phone?: string | null };
 type Booking = {
@@ -23,6 +34,14 @@ type Booking = {
     cancellation?: { status: string } | null;
 };
 
+const statusTone: Record<string, string> = {
+    CONFIRMED: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
+    PENDING_PAYMENT: "border-amber-400/20 bg-amber-400/10 text-amber-200",
+    CANCELLED: "border-red-400/20 bg-red-400/10 text-red-300",
+    EXPIRED: "border-border bg-background text-muted",
+    REFUNDED: "border-border bg-background text-muted",
+};
+
 export default function AccountPage() {
     const [user, setUser] = useState<User | null>(null);
     const [bookings, setBookings] = useState<Booking[]>([]);
@@ -32,6 +51,22 @@ export default function AccountPage() {
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
     const [saving, setSaving] = useState(false);
+    const [cancelBooking, setCancelBooking] = useState<Booking | null>(null);
+    const [cancelReason, setCancelReason] = useState("");
+    const [cancelSubmitting, setCancelSubmitting] = useState(false);
+    useEffect(() => {
+        if (!cancelBooking) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape" && !cancelSubmitting) setCancelBooking(null);
+        };
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        window.addEventListener("keydown", onKeyDown);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", onKeyDown);
+        };
+    }, [cancelBooking, cancelSubmitting]);
     useEffect(() => {
         Promise.all([api.get("/auth/me"), api.get("/users/me/bookings")])
             .then(([u, b]) => {
@@ -58,19 +93,26 @@ export default function AccountPage() {
             setSaving(false);
         }
     }
-    async function cancel(id: string) {
-        const reason =
-            window.prompt("Reason for your cancellation request (optional)") ?? undefined;
+    async function requestCancellation(e: React.FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        if (!cancelBooking) return;
+        setCancelSubmitting(true);
         try {
-            await api.post(`/users/me/bookings/${id}/cancellation`, { reason });
-            setNotice("Cancellation request sent.");
+            await api.post(`/users/me/bookings/${cancelBooking.id}/cancellation`, {
+                reason: cancelReason.trim() || undefined,
+            });
+            setNotice("Cancellation request sent. It will remain active until reviewed.");
             setBookings((current) =>
                 current.map((b) =>
-                    b.id === id ? { ...b, cancellation: { status: "REQUESTED" } } : b,
+                    b.id === cancelBooking.id ? { ...b, cancellation: { status: "REQUESTED" } } : b,
                 ),
             );
+            setCancelBooking(null);
+            setCancelReason("");
         } catch (e: any) {
             setNotice(e?.response?.data?.error?.message ?? "Could not request cancellation.");
+        } finally {
+            setCancelSubmitting(false);
         }
     }
     async function logout() {
@@ -83,181 +125,367 @@ export default function AccountPage() {
         } finally {
             localStorage.removeItem("carboo.accessToken");
             localStorage.removeItem("carboo.csrfToken");
+            notifyAuthChanged();
             location.href = "/";
         }
     }
     if (error)
         return (
-            <div className="container" style={{ padding: "75px 0", textAlign: "center" }}>
-                <h1>{error}</h1>
-                <Link href="/login" className="btn-primary">
-                    Sign in
-                </Link>
-            </div>
+            <main className="mx-auto flex min-h-[55vh] w-full max-w-7xl items-center justify-center px-4 pt-24 pb-16 sm:px-6">
+                <section className="border-border bg-surface w-full max-w-lg rounded-3xl border p-8 text-center sm:p-10">
+                    <span className="bg-primary text-background mx-auto flex size-14 items-center justify-center rounded-2xl">
+                        <UserRound size={25} />
+                    </span>
+                    <h1 className="text-foreground mt-5 text-2xl font-semibold tracking-tight">
+                        Your account is waiting
+                    </h1>
+                    <p className="text-muted mt-2 text-sm">{error}</p>
+                    <Link
+                        href="/login"
+                        className="bg-primary text-background hover:bg-primary-hover mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition"
+                    >
+                        Sign in <ArrowRight size={15} />
+                    </Link>
+                </section>
+            </main>
         );
     if (!user)
         return (
-            <div className="container" style={{ padding: 70 }}>
-                Loading your account…
-            </div>
+            <main className="mx-auto min-h-[55vh] w-full max-w-7xl px-4 pt-32 pb-16 sm:px-6">
+                <div className="border-border bg-surface text-muted mx-auto max-w-5xl animate-pulse rounded-3xl border p-8 text-sm">
+                    Loading your account…
+                </div>
+            </main>
         );
     return (
-        <div className="container" style={{ maxWidth: 960, padding: "52px 0 80px" }}>
-            <div className="eyebrow">Your Carboo</div>
-            <h1 style={{ fontSize: 34, letterSpacing: "-.05em", margin: "8px 0 24px" }}>
-                Hi, {user.name.split(" ")[0]}.
-            </h1>
-            <div
-                style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))",
-                    gap: 16,
-                }}
-            >
-                <section className="surface" style={{ padding: 22 }}>
-                    <UserRound color="#126b58" />
-                    <div
-                        style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                        }}
-                    >
-                        <h2 style={{ fontSize: 18 }}>Your profile</h2>
-                        <button
-                            className="btn-secondary"
-                            style={{ padding: "7px 10px", fontSize: 12 }}
-                            onClick={() => setEditing(!editing)}
-                        >
-                            {editing ? "Cancel" : "Edit"}
-                        </button>
+        <main className="mx-auto w-full max-w-7xl px-4 pt-28 pb-16 sm:px-6 sm:pt-6 lg:px-10">
+            <header className="border-border mb-8 flex flex-col justify-between gap-5 border-b pb-7 sm:flex-row sm:items-end">
+                <div>
+                    <div className="mb-3 flex items-center gap-2">
+                        <span className="bg-primary h-[2px] w-6" />
+                        <span className="text-muted text-[10px] font-bold tracking-[0.18em] uppercase">
+                            Your Carboo
+                        </span>
                     </div>
-                    {editing ? (
-                        <form onSubmit={saveProfile}>
-                            <label style={{ display: "block", marginBottom: 10 }}>
-                                <span className="field-label">Name</span>
-                                <input
-                                    required
-                                    minLength={2}
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                    className="field"
-                                />
-                            </label>
-                            <label style={{ display: "block", marginBottom: 12 }}>
-                                <span className="field-label">Phone</span>
-                                <input
-                                    value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
-                                    className="field"
-                                />
-                            </label>
-                            <button
-                                disabled={saving}
-                                className="btn-primary"
-                                style={{ padding: "9px 12px", fontSize: 12 }}
-                            >
-                                <Save size={14} />
-                                {saving ? "Saving…" : "Save profile"}
-                            </button>
-                        </form>
-                    ) : (
-                        <p style={{ fontSize: 14, color: "#607673" }}>
-                            {user.name}
-                            <br />
-                            {user.email}
-                            <br />
-                            {user.phone ?? "No phone added"}
-                        </p>
-                    )}
-                </section>
-                <section className="surface" style={{ padding: 22 }}>
-                    <CalendarClock color="#126b58" />
-                    <h2 style={{ fontSize: 18 }}>Booking history</h2>
-                    <p style={{ fontSize: 14, color: "#607673", lineHeight: 1.6 }}>
-                        Your Carboo bookings appear below. Guest bookings stay linked to the email
-                        used at checkout.
+                    <h1 className="text-foreground text-4xl font-semibold tracking-[-0.06em] sm:text-5xl">
+                        Hi, {user.name.split(" ")[0]}.
+                    </h1>
+                    <p className="text-muted mt-3 text-sm">
+                        Your profile and trips, all in one place.
                     </p>
-                    <Link href="/trips" style={{ color: "#126b58", fontWeight: 750, fontSize: 13 }}>
-                        Find another ride →
+                </div>
+                <div className="flex gap-3">
+                    <Link
+                        href="/trips"
+                        className="bg-primary text-background hover:bg-primary-hover inline-flex h-11 items-center gap-2 rounded-xl px-4 text-xs font-bold transition"
+                    >
+                        Find a ride <ArrowRight size={15} />
                     </Link>
-                </section>
-            </div>
+                    <button
+                        onClick={logout}
+                        className="border-border bg-surface text-foreground hover:border-primary/50 hover:text-primary inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-xs font-semibold transition"
+                    >
+                        <LogOut size={15} /> Sign out
+                    </button>
+                </div>
+            </header>
+
             {notice && (
-                <p role="status" style={{ color: "#126b58", fontSize: 13, marginTop: 18 }}>
+                <p
+                    role="status"
+                    className="border-primary/20 bg-primary/10 text-primary mb-5 rounded-xl border px-4 py-3 text-sm"
+                >
                     {notice}
                 </p>
             )}
-            <div style={{ marginTop: 28, display: "grid", gap: 12 }}>
-                {bookings.length === 0 ? (
-                    <div
-                        className="surface"
-                        style={{ padding: 26, color: "#607673", fontSize: 14 }}
-                    >
-                        No bookings yet. Your upcoming trips will show here.
-                    </div>
-                ) : (
-                    bookings.map((b) => (
-                        <section
-                            key={b.id}
-                            className="surface"
-                            style={{
-                                padding: 22,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: 18,
-                                flexWrap: "wrap",
-                            }}
+
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(270px,0.72fr)_minmax(0,1.6fr)]">
+                <div className="space-y-5">
+                    <section className="border-border bg-surface rounded-2xl border p-5 sm:p-6">
+                        <div className="mb-5 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <span className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
+                                    <UserRound size={19} />
+                                </span>
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Your profile
+                                </h2>
+                            </div>
+                            <button
+                                onClick={() => setEditing(!editing)}
+                                className="border-border text-muted hover:border-primary/50 hover:text-primary rounded-lg border px-3 py-2 text-xs font-semibold transition"
+                            >
+                                {editing ? "Cancel" : "Edit"}
+                            </button>
+                        </div>
+                        {editing ? (
+                            <form onSubmit={saveProfile} className="space-y-4">
+                                <label className="block">
+                                    <span className="text-foreground text-xs font-semibold">
+                                        Name
+                                    </span>
+                                    <input
+                                        required
+                                        minLength={2}
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                        className="border-border bg-background text-foreground focus:border-primary mt-2 h-11 w-full rounded-xl border px-3 text-sm outline-none"
+                                    />
+                                </label>
+                                <label className="block">
+                                    <span className="text-foreground text-xs font-semibold">
+                                        Phone
+                                    </span>
+                                    <input
+                                        value={phone}
+                                        onChange={(e) => setPhone(e.target.value)}
+                                        className="border-border bg-background text-foreground focus:border-primary mt-2 h-11 w-full rounded-xl border px-3 text-sm outline-none"
+                                    />
+                                </label>
+                                <button
+                                    disabled={saving}
+                                    className="bg-primary text-background inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-bold disabled:opacity-60"
+                                >
+                                    <Save size={14} />
+                                    {saving ? "Saving…" : "Save profile"}
+                                </button>
+                            </form>
+                        ) : (
+                            <dl className="space-y-4 text-sm">
+                                <div>
+                                    <dt className="text-muted text-[10px] font-bold tracking-wider uppercase">
+                                        Name
+                                    </dt>
+                                    <dd className="text-foreground mt-1">{user.name}</dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted text-[10px] font-bold tracking-wider uppercase">
+                                        Email
+                                    </dt>
+                                    <dd className="text-foreground mt-1 break-all">{user.email}</dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted text-[10px] font-bold tracking-wider uppercase">
+                                        Phone
+                                    </dt>
+                                    <dd className="text-foreground mt-1">
+                                        {user.phone ?? "No phone added"}
+                                    </dd>
+                                </div>
+                            </dl>
+                        )}
+                    </section>
+                    <section className="border-primary/20 relative overflow-hidden rounded-2xl border bg-[#211e15] p-5 sm:p-6">
+                        <div className="bg-primary/10 pointer-events-none absolute -right-12 -bottom-16 size-40 rounded-full blur-2xl" />
+                        <CalendarClock size={20} className="text-primary" />
+                        <h2 className="mt-4 text-base font-semibold text-white">
+                            Every trip, together
+                        </h2>
+                        <p className="mt-2 text-xs leading-6 text-white/55">
+                            Your bookings appear here, with the route, seats, and payment details in
+                            one place.
+                        </p>
+                        <Link
+                            href="/trips"
+                            className="text-primary hover:text-primary-hover mt-4 inline-flex items-center gap-2 text-xs font-bold"
                         >
-                            <div>
-                                <b>
-                                    {b.boardingStopName} → {b.droppingStopName}
-                                </b>
-                                <div style={{ marginTop: 6, fontSize: 12, color: "#607673" }}>
-                                    {b.trip.route?.name ?? b.trip.vehicle.name} ·{" "}
-                                    {new Intl.DateTimeFormat("en-CA", {
-                                        dateStyle: "medium",
-                                        timeStyle: "short",
-                                        timeZone: b.trip.timeZone,
-                                    }).format(new Date(b.trip.startsAt))}{" "}
-                                    · Seats {b.seats.map((s) => s.seatNumber).join(", ")}
-                                </div>
-                                <div style={{ marginTop: 5, fontSize: 11, color: "#607673" }}>
-                                    Ref {b.bookingCode} · {b.status.replaceAll("_", " ")}
-                                    {b.cancellation
-                                        ? ` · cancellation ${b.cancellation.status.toLowerCase()}`
-                                        : ""}
-                                </div>
-                            </div>
-                            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                                <b>
-                                    {new Intl.NumberFormat("en-CA", {
-                                        style: "currency",
-                                        currency: b.currency,
-                                    }).format(Number(b.totalAmount))}
-                                </b>
-                                {b.status === "CONFIRMED" && !b.cancellation && (
-                                    <button
-                                        className="btn-secondary"
-                                        onClick={() => cancel(b.id)}
-                                        style={{ padding: "9px 12px", fontSize: 12 }}
-                                    >
-                                        Request cancellation
-                                    </button>
-                                )}
-                            </div>
-                        </section>
-                    ))
-                )}
+                            Explore trips <ArrowRight size={14} />
+                        </Link>
+                    </section>
+                </div>
+
+                <section>
+                    <div className="mb-4 flex items-end justify-between gap-3">
+                        <div>
+                            <h2 className="text-foreground text-xl font-semibold tracking-tight">
+                                Booking history
+                            </h2>
+                            <p className="text-muted mt-1 text-xs">
+                                {bookings.length} {bookings.length === 1 ? "booking" : "bookings"}
+                            </p>
+                        </div>
+                    </div>
+                    {bookings.length === 0 ? (
+                        <div className="border-border bg-surface/50 rounded-2xl border border-dashed px-6 py-12 text-center">
+                            <span className="bg-primary/10 text-primary mx-auto flex size-12 items-center justify-center rounded-2xl">
+                                <MapPin size={20} />
+                            </span>
+                            <h3 className="text-foreground mt-4 text-base font-semibold">
+                                No bookings yet
+                            </h3>
+                            <p className="text-muted mt-2 text-sm">
+                                Your upcoming trips will show here.
+                            </p>
+                            <Link
+                                href="/trips"
+                                className="text-primary hover:text-primary-hover mt-5 inline-flex items-center gap-2 text-xs font-bold"
+                            >
+                                Find your first ride <ArrowRight size={14} />
+                            </Link>
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {bookings.map((b) => (
+                                <article
+                                    key={b.id}
+                                    className="border-border bg-surface hover:border-primary/35 rounded-2xl border p-4 transition sm:p-5"
+                                >
+                                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <h3 className="text-foreground text-sm font-bold">
+                                                    {b.boardingStopName}
+                                                    <span className="text-primary mx-2">→</span>
+                                                    {b.droppingStopName}
+                                                </h3>
+                                                <span
+                                                    className={`rounded-full border px-2.5 py-1 text-[9px] font-bold tracking-wide uppercase ${statusTone[b.status] ?? "border-border bg-background text-muted"}`}
+                                                >
+                                                    {b.status.replaceAll("_", " ")}
+                                                </span>
+                                            </div>
+                                            <p className="text-muted mt-2 text-xs">
+                                                {b.trip.route?.name ?? b.trip.vehicle.name} ·{" "}
+                                                {new Intl.DateTimeFormat("en-CA", {
+                                                    dateStyle: "medium",
+                                                    timeStyle: "short",
+                                                    timeZone: b.trip.timeZone,
+                                                }).format(new Date(b.trip.startsAt))}
+                                            </p>
+                                            <div className="text-muted mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px]">
+                                                <span className="inline-flex items-center gap-1.5">
+                                                    <Armchair size={13} className="text-primary" />{" "}
+                                                    Seats{" "}
+                                                    {b.seats.map((s) => s.seatNumber).join(", ")}
+                                                </span>
+                                                <Link href={`/account/bookings/${encodeURIComponent(b.bookingCode)}`} className="font-semibold text-primary hover:underline">Manage {b.bookingCode}</Link>
+                                                {b.cancellation && (
+                                                    <span>
+                                                        Cancellation{" "}
+                                                        {b.cancellation.status.toLowerCase()}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="border-border flex shrink-0 items-center justify-between gap-3 border-t pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
+                                            <b className="text-foreground text-base">
+                                                {formatCad(b.totalAmount)}
+                                            </b>
+                                            {b.status === "CONFIRMED" && !b.cancellation && (
+                                                <button
+                                                    className="text-muted decoration-border hover:text-primary text-[10px] font-semibold underline underline-offset-4 transition"
+                                                    onClick={() => {
+                                                        setCancelReason("");
+                                                        setCancelBooking(b);
+                                                    }}
+                                                >
+                                                    Request cancellation
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    )}
+                </section>
             </div>
-            <button
-                onClick={logout}
-                className="btn-secondary"
-                style={{ marginTop: 18, display: "inline-flex", gap: 8 }}
-            >
-                <LogOut size={15} /> Sign out
-            </button>
-        </div>
+            {cancelBooking && (
+                <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4 py-6 backdrop-blur-sm"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !cancelSubmitting)
+                            setCancelBooking(null);
+                    }}
+                >
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="cancellation-title"
+                        className="border-border bg-surface w-full max-w-lg rounded-3xl border p-6 shadow-2xl sm:p-8"
+                    >
+                        <div className="flex items-start justify-between gap-4">
+                            <div>
+                                <p className="text-primary text-[10px] font-bold tracking-[0.18em] uppercase">
+                                    Booking {cancelBooking.bookingCode}
+                                </p>
+                                <h2
+                                    id="cancellation-title"
+                                    className="text-foreground mt-2 text-2xl font-semibold tracking-tight"
+                                >
+                                    Request cancellation?
+                                </h2>
+                            </div>
+                            <button
+                                type="button"
+                                disabled={cancelSubmitting}
+                                onClick={() => setCancelBooking(null)}
+                                className="border-border text-muted hover:border-primary/40 hover:text-foreground flex size-9 items-center justify-center rounded-xl border transition disabled:opacity-50"
+                                aria-label="Close cancellation dialog"
+                            >
+                                <X size={17} />
+                            </button>
+                        </div>
+                        <p className="text-muted mt-3 text-sm leading-6">
+                            Your request will be reviewed by the operator. If approved, this booking
+                            will be cancelled and its seats released for other travellers. No refund
+                            will be issued.
+                        </p>
+                        <div className="border-border bg-background/70 mt-5 rounded-2xl border p-4">
+                            <p className="text-foreground text-xs font-semibold">
+                                {cancelBooking.boardingStopName}{" "}
+                                <span className="text-primary">→</span>{" "}
+                                {cancelBooking.droppingStopName}
+                            </p>
+                            <p className="text-muted mt-1 text-[11px]">
+                                {new Intl.DateTimeFormat("en-CA", {
+                                    dateStyle: "medium",
+                                    timeStyle: "short",
+                                    timeZone: cancelBooking.trip.timeZone,
+                                }).format(new Date(cancelBooking.trip.startsAt))}{" "}
+                                · Seats{" "}
+                                {cancelBooking.seats.map((seat) => seat.seatNumber).join(", ")}
+                            </p>
+                        </div>
+                        <form onSubmit={requestCancellation} className="mt-5 space-y-4">
+                            <label className="block">
+                                <span className="text-foreground text-xs font-semibold">
+                                    Reason{" "}
+                                    <span className="text-muted font-normal">(optional)</span>
+                                </span>
+                                <textarea
+                                    autoFocus
+                                    value={cancelReason}
+                                    onChange={(event) => setCancelReason(event.target.value)}
+                                    maxLength={500}
+                                    rows={3}
+                                    placeholder="Tell us why you need to cancel"
+                                    className="border-border bg-background text-foreground placeholder:text-muted/60 focus:border-primary focus:ring-primary/15 mt-2 w-full resize-none rounded-xl border px-4 py-3 text-sm transition outline-none focus:ring-2"
+                                />
+                            </label>
+                            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                <button
+                                    type="button"
+                                    disabled={cancelSubmitting}
+                                    onClick={() => setCancelBooking(null)}
+                                    className="border-border text-foreground hover:border-primary/40 h-11 rounded-xl border px-4 text-sm font-semibold transition disabled:opacity-50"
+                                >
+                                    Keep booking
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={cancelSubmitting}
+                                    className="bg-primary text-background hover:bg-primary-hover inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition disabled:cursor-wait disabled:opacity-60"
+                                >
+                                    {cancelSubmitting
+                                        ? "Sending request…"
+                                        : "Send cancellation request"}
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            )}
+        </main>
     );
 }

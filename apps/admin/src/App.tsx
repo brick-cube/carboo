@@ -13,6 +13,11 @@ import VehicleDetailsPage from "./features/vehicles/pages/VehicleDetailsPage";
 import EditVehiclePage from "./features/vehicles/pages/EditVehiclePage";
 import VehicleSeatsPage from "./features/vehicles/pages/VehicleSeatsPage";
 import { RoutesPage, CreateRoutePage, EditRoutePage, RouteDetailsPage } from "./features/routes";
+import BookingsPage from "./features/bookings/pages/BookingsPage";
+import CustomersPage from "./features/customers/pages/CustomersPage";
+import PaymentsPage from "./features/payments/pages/PaymentsPage";
+import ReportsPage from "./features/analytics/pages/ReportsPage";
+import SettingsPage from "./features/settings/pages/SettingsPage";
 
 import {
     TripTemplatesPage,
@@ -20,13 +25,7 @@ import {
     EditTripTemplatePage,
     TripTemplateDetailsPage,
 } from "./features/trip-templates";
-import {
-    CreateTripPage,
-    EditTripPage,
-    GenerateTripsPage,
-    TripDetailsPage,
-    TripsPage,
-} from "./features/trips";
+import { CreateTripPage, EditTripPage, TripDetailsPage, TripsPage } from "./features/trips";
 
 function ProtectedRoute() {
     const { isAuthenticated, loading } = useAuth();
@@ -62,6 +61,11 @@ export default function App() {
 
             <Route element={<ProtectedRoute />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/bookings" element={<BookingsPage />} />
+                <Route path="/customers" element={<CustomersPage />} />
+                <Route path="/payments" element={<PaymentsPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/seat-configurations" element={<SeatConfigurationsPage />} />
 
                 <Route path="/seat-configurations/new" element={<CreateSeatConfigurationPage />} />
@@ -89,7 +93,6 @@ export default function App() {
 
                 <Route path="/trips" element={<TripsPage />} />
                 <Route path="/trips/new" element={<CreateTripPage />} />
-                <Route path="/trips/generate" element={<GenerateTripsPage />} />
                 <Route path="/trips/:id/edit" element={<EditTripPage />} />
                 <Route path="/trips/:id" element={<TripDetailsPage />} />
             </Route>

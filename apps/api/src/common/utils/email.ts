@@ -1,0 +1,64 @@
+import nodemailer from "nodemailer";
+import { env } from "../../config/env.js";
+import { logger } from "../middleware/request-logger.js";
+import { AppError } from "../errors/app-error.js";
+
+const ready = Boolean(env.SMTP_HOST && env.SMTP_FROM);
+const transporter = ready
+  ? nodemailer.createTransport({
+      host: env.SMTP_HOST!,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_SECURE,
+      ...(env.SMTP_USER ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASS ?? "" } } : {}),
+    })
+  : null;
+
+export function emailServiceStatus() {
+  return {
+    configured: Boolean(transporter),
+    host: env.SMTP_HOST ?? null,
+    port: env.SMTP_PORT,
+    secure: env.SMTP_SECURE,
+    sender: env.SMTP_FROM ?? null,
+    authenticated: Boolean(env.SMTP_USER && env.SMTP_PASS),
+  };
+}
+
+export async function sendEmail(to: string, subject: string, html: string, text: string) {
+  if (!transporter || !env.SMTP_FROM) {
+    logger.warn({ subject }, "Email skipped because SMTP is not configured");
+    return false;
+  }
+  try {
+    await transporter.sendMail({ from: env.SMTP_FROM, to, subject, html, text });
+    return true;
+  } catch (error) {
+    logger.error({ err: error, subject }, "Email delivery failed");
+    return false;
+  }
+}
+
+export async function sendTestEmail(to: string) {
+  if (!transporter || !env.SMTP_FROM) {
+    throw new AppError("SMTP_NOT_CONFIGURED", "Set SMTP_HOST and SMTP_FROM in the API environment, then restart the API.", 503);
+  }
+  try {
+    const result = await transporter.sendMail({
+      from: env.SMTP_FROM,
+      to,
+      subject: "Carboo email settings test",
+      html: "<p>Your Carboo SMTP settings are working.</p>",
+      text: "Your Carboo SMTP settings are working.",
+    });
+    logger.info({ messageId: result.messageId, accepted: result.accepted?.length ?? 0, rejected: result.rejected?.length ?? 0 }, "SMTP test email sent");
+    if (!result.accepted?.length) {
+      throw new AppError("SMTP_RECIPIENT_REJECTED", "The SMTP server did not accept the recipient address. Check it and try again.", 502);
+    }
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    logger.error({ err: error, code: (error as { code?: string })?.code }, "SMTP test email failed");
+    const rawMessage = error instanceof Error ? error.message : "SMTP delivery failed";
+    const safeMessage = rawMessage.replace(/[\r\n]+/g, " ").slice(0, 240);
+    throw new AppError("SMTP_TEST_FAILED", `SMTP could not send the test email: ${safeMessage}`, 502);
+  }
+}

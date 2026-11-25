@@ -7,7 +7,6 @@ import {
     Route as RouteIcon,
     Users,
     Wallet,
-    CalendarRange,
 } from "lucide-react";
 import { useTripTemplate } from "../hooks/useTripTemplates";
 import { TemplateStatusBadge } from "../components/TemplateStatusBadge";
@@ -36,14 +35,6 @@ export function TripTemplateDetailsPage() {
                     <ArrowLeft size={16} /> Back to templates
                 </Link>
                 <div className="flex gap-2">
-                    {t.status === "ACTIVE" && (
-                        <Link
-                            to={`/trips/generate?templateId=${id}`}
-                            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                        >
-                            <CalendarRange size={15} /> Generate trips
-                        </Link>
-                    )}
                     <Link
                         to={`/trip-templates/${id}/edit`}
                         className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"

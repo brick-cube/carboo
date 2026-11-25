@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, ArrowRight, Clock3, MapPin, MoveRight } from "lucide-react";
 import api from "@/lib/api";
+import { formatCad } from "@/lib/currency";
 
 type Option = {
     id: string;
@@ -99,7 +100,7 @@ export function PopularRoutes() {
 
     const formatTime = (sample: Sample) => {
         try {
-            return new Intl.DateTimeFormat("en-IN", {
+            return new Intl.DateTimeFormat("en-CA", {
                 hour: "numeric",
                 minute: "2-digit",
                 timeZone: sample.timeZone,
@@ -111,13 +112,9 @@ export function PopularRoutes() {
 
     const formatFare = (sample: Sample) => {
         try {
-            return new Intl.NumberFormat("en-IN", {
-                style: "currency",
-                currency: sample.currency,
-                maximumFractionDigits: 0,
-            }).format(sample.fare);
+            return formatCad(sample.fare, 0);
         } catch {
-            return `${sample.fare} ${sample.currency}`;
+            return `C$${sample.fare}`;
         }
     };
 

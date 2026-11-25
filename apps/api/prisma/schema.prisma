@@ -776,6 +776,8 @@ model Booking {
 
   confirmedAt DateTime? @db.Timestamptz(6)
   cancelledAt DateTime? @db.Timestamptz(6)
+  confirmationEmailSentAt DateTime? @db.Timestamptz(6)
+  reminderEmailSentAt DateTime? @db.Timestamptz(6)
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Restrict)
 
@@ -914,6 +916,7 @@ model Cancellation {
 
   requestedAt DateTime  @default(now()) @db.Timestamptz(6)
   processedAt DateTime? @db.Timestamptz(6)
+  notificationSentAt DateTime? @db.Timestamptz(6)
 
   processedById String? @db.Uuid
 

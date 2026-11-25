@@ -1,24 +1,13 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-    CalendarDays,
-    LockKeyhole,
-    ShieldCheck,
-    Timer,
-    AlertCircle,
-} from "lucide-react";
+import { CalendarDays, LockKeyhole, ShieldCheck, Timer, AlertCircle } from "lucide-react";
 
-import type {
-    BaggageOption,
-    Hold,
-    Seat,
-    Trip,
-} from "./trip-detail.types";
+import type { BaggageOption, Hold, Seat, Trip } from "./trip-detail.types";
 
 import { formatSeatType } from "./trip-detail.types";
 import BookingConfirmation from "./BookingConfirmation";
+import { formatCad } from "@/lib/currency";
 
 type Props = {
     trip: Trip;
@@ -29,7 +18,6 @@ type Props = {
     total: number;
     baggageOption: BaggageOption | null;
     baggageTotal: number;
-    currency: string;
     hold: Hold | null;
     busy: boolean;
     error: string;
@@ -45,7 +33,6 @@ export default function BookingSummary({
     total,
     baggageOption,
     baggageTotal,
-    currency,
     hold,
     busy,
     error,
@@ -56,11 +43,7 @@ export default function BookingSummary({
     // Prevent automatic checkout from being triggered repeatedly.
     const autoCheckoutFor = useRef<string | null>(null);
 
-    const money = (n: number) =>
-        new Intl.NumberFormat("en-CA", {
-            style: "currency",
-            currency,
-        }).format(n);
+    const money = (n: number) => formatCad(n);
 
     const date = trip.startsAt
         ? new Intl.DateTimeFormat("en-CA", {
@@ -97,10 +80,7 @@ export default function BookingSummary({
         const expiry = new Date(hold.expiresAt).getTime();
 
         const updateTimer = () => {
-            const remaining = Math.max(
-                0,
-                Math.ceil((expiry - Date.now()) / 1000),
-            );
+            const remaining = Math.max(0, Math.ceil((expiry - Date.now()) / 1000));
 
             setRemainingSeconds(remaining);
         };
@@ -131,9 +111,7 @@ export default function BookingSummary({
     const minutes = Math.floor(remainingSeconds / 60);
     const seconds = remainingSeconds % 60;
 
-    const timerText = `${String(minutes).padStart(2, "0")}:${String(
-        seconds,
-    ).padStart(2, "0")}`;
+    const timerText = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 
     const isExpiringSoon = remainingSeconds > 0 && remainingSeconds <= 60;
     const isExpired = !!hold && remainingSeconds <= 0;
@@ -143,11 +121,9 @@ export default function BookingSummary({
             <section className="surface overflow-hidden rounded-2xl">
                 {/* Header */}
                 <div className="border-border border-b px-4 py-3.5">
-                    <h2 className="text-sm font-bold text-foreground">
-                        Booking summary
-                    </h2>
+                    <h2 className="text-foreground text-sm font-bold">Booking summary</h2>
 
-                    <p className="text-muted mt-1 text-[10px]">
+                    <p className="text-muted mt-1 text-[12px]">
                         {hold
                             ? "Your seats are held while you complete secure checkout."
                             : "Review your journey before continuing."}
@@ -157,47 +133,40 @@ export default function BookingSummary({
                 <div className="space-y-3.5 p-4">
                     {/* Journey */}
                     <div>
-                        <p className="text-muted text-[10px]">
-                            Your journey
-                        </p>
+                        <p className="text-muted text-[12px]">Your journey</p>
 
-                        <p className="mt-1 truncate text-xs font-semibold text-foreground">
+                        <p className="text-foreground mt-1 truncate text-sm font-semibold">
                             {trip.stops[fromIndex]?.name}
                         </p>
 
                         <div className="border-primary my-1.5 ml-1 h-4 border-l border-dashed" />
 
-                        <p className="truncate text-xs font-semibold text-foreground">
+                        <p className="text-foreground truncate text-sm font-semibold">
                             {trip.stops[toIndex]?.name}
                         </p>
                     </div>
 
                     {/* Date and time */}
                     <div className="bg-muted/10 flex items-center gap-2.5 rounded-xl p-2.5">
-                        <CalendarDays
-                            size={15}
-                            className="text-primary"
-                        />
+                        <CalendarDays size={15} className="text-primary" />
 
                         <div>
-                            <p className="text-[11px] font-semibold text-foreground">
-                                {date}
-                            </p>
+                            <p className="text-foreground text-[12px] font-semibold">{date}</p>
 
-                            <p className="text-muted mt-0.5 text-[10px]">
+                            <p className="text-muted mt-0.5 text-[11px]">
                                 {start} – {end}
                             </p>
                         </div>
                     </div>
 
                     {/* Passengers */}
-                    <div className="flex justify-between text-xs">
+                    <div className="flex justify-between text-sm">
                         <span className="text-muted">Passengers</span>
                         <b className="text-foreground">{passengerCount}</b>
                     </div>
 
                     {/* Selected seats */}
-                    <div className="flex justify-between text-xs">
+                    <div className="flex justify-between text-sm">
                         <span className="text-muted">Selected seats</span>
                         <b className="text-foreground">
                             {selectedSeats.length}/{passengerCount}
@@ -206,17 +175,14 @@ export default function BookingSummary({
 
                     {/* Baggage */}
                     {baggageOption && (
-                        <div className="flex items-start justify-between gap-3 text-xs">
+                        <div className="flex items-start justify-between gap-3 text-sm">
                             <span className="text-muted">
-                                Baggage · up to{" "}
-                                {Number(baggageOption.weightKg)} kg ×{" "}
+                                Baggage · up to {Number(baggageOption.weightKg)} kg ×{" "}
                                 {passengerCount}
                             </span>
 
-                            <b className="shrink-0 text-foreground">
-                                {baggageTotal
-                                    ? money(baggageTotal)
-                                    : "Included"}
+                            <b className="text-foreground shrink-0">
+                                {baggageTotal ? money(baggageTotal) : "Included"}
                             </b>
                         </div>
                     )}
@@ -229,26 +195,22 @@ export default function BookingSummary({
                                     (item) =>
                                         item.fromStopIndex === fromIndex &&
                                         item.toStopIndex === toIndex &&
-                                        (item.seatType === seat.seatType ||
-                                            item.seatType === null),
+                                        (item.seatType === seat.seatType || item.seatType === null),
                                 );
 
                                 return (
                                     <div
                                         key={seat.id}
-                                        className="flex justify-between gap-3 text-xs"
+                                        className="flex justify-between gap-3 text-sm"
                                     >
                                         <span className="text-muted">
-                                            Seat {seat.seatNumber} ·{" "}
-                                            {formatSeatType(seat.seatType)}
+                                            Seat {seat.seatNumber} · {formatSeatType(seat.seatType)}
                                         </span>
 
                                         <b className="text-foreground">
                                             {money(
                                                 Number(fare?.amount ?? 0) *
-                                                    Number(
-                                                        seat.priceMultiplier || 1,
-                                                    ),
+                                                    Number(seat.priceMultiplier || 1),
                                             )}
                                         </b>
                                     </div>
@@ -260,16 +222,14 @@ export default function BookingSummary({
                     {/* Total */}
                     <div className="border-border flex items-end justify-between border-t pt-3">
                         <div>
-                            <p className="text-muted text-[10px]">
-                                Total fare
-                            </p>
+                            <p className="text-muted text-[12px]">Total fare</p>
 
-                            <p className="mt-0.5 text-xl font-bold text-foreground">
+                            <p className="text-foreground mt-0.5 text-xl font-bold">
                                 {money(total + baggageTotal)}
                             </p>
                         </div>
 
-                        <span className="text-muted pb-0.5 text-[10px]">
+                        <span className="text-muted pb-0.5 text-[11px]">
                             {selectedSeats.length} seats
                         </span>
                     </div>
@@ -289,15 +249,10 @@ export default function BookingSummary({
                         <button
                             type="submit"
                             form="trip-booking-form"
-                            disabled={
-                                busy ||
-                                selectedSeats.length !== passengerCount
-                            }
-                            className="btn-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
+                            disabled={busy || selectedSeats.length !== passengerCount}
+                            className="bg-primary text-background hover:bg-primary-hover flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                            {busy
-                                ? "Reserving your seats..."
-                                : "Reserve seats & continue"}
+                            {busy ? "Reserving your seats..." : "Reserve seats & continue"}
 
                             <LockKeyhole size={16} />
                         </button>
@@ -325,13 +280,13 @@ export default function BookingSummary({
                                         />
 
                                         <div>
-                                            <p className="text-[10px] font-bold text-foreground">
+                                            <p className="text-foreground text-[12px] font-bold">
                                                 {isExpired
                                                     ? "Seat hold expired"
                                                     : "Your seats are reserved"}
                                             </p>
 
-                                            <p className="text-muted mt-0.5 text-[9px]">
+                                            <p className="text-muted mt-0.5 text-[11px]">
                                                 {isExpired
                                                     ? "Your reservation may need to be renewed."
                                                     : "Complete payment before the hold expires."}
@@ -354,15 +309,12 @@ export default function BookingSummary({
                                     <div className="bg-background/60 mt-3 h-1.5 overflow-hidden rounded-full">
                                         <div
                                             className={`h-full rounded-full transition-all duration-1000 ${
-                                                isExpiringSoon
-                                                    ? "bg-red-400"
-                                                    : "bg-primary"
+                                                isExpiringSoon ? "bg-red-400" : "bg-primary"
                                             }`}
                                             style={{
                                                 width: `${Math.min(
                                                     100,
-                                                    (remainingSeconds / 300) *
-                                                        100,
+                                                    (remainingSeconds / 300) * 100,
                                                 )}%`,
                                             }}
                                         />
@@ -372,8 +324,8 @@ export default function BookingSummary({
 
                             {/* Automatic checkout status */}
                             {busy && !isExpired && (
-                                <div className="flex items-center justify-center gap-2 rounded-lg bg-surface-light px-3 py-3 text-[11px] font-medium text-muted">
-                                    <span className="size-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+                                <div className="bg-surface-light text-muted flex items-center justify-center gap-2 rounded-lg px-3 py-3 text-[12px] font-medium">
+                                    <span className="border-primary/30 border-t-primary size-3 animate-spin rounded-full border-2" />
                                     Redirecting you to secure Stripe checkout...
                                 </div>
                             )}
@@ -381,14 +333,11 @@ export default function BookingSummary({
                             {isExpired && (
                                 <div
                                     role="alert"
-                                    className="flex items-start gap-2 rounded-lg bg-red-500/10 p-3 text-[11px] text-red-400"
+                                    className="flex items-start gap-2 rounded-lg bg-red-500/10 p-3 text-[12px] text-red-400"
                                 >
-                                    <AlertCircle
-                                        size={15}
-                                        className="mt-0.5 shrink-0"
-                                    />
-                                    Your seat reservation has expired. Please
-                                    return to the booking flow to reserve again.
+                                    <AlertCircle size={15} className="mt-0.5 shrink-0" />
+                                    Your seat reservation has expired. Please return to the booking
+                                    flow to reserve again.
                                 </div>
                             )}
 
@@ -406,17 +355,16 @@ export default function BookingSummary({
                     )}
 
                     {/* Keep the pre-reservation note out of the held checkout view. */}
-                    {!hold && <div className="text-muted flex gap-2 text-[10px] leading-relaxed">
-                        <ShieldCheck
-                            size={14}
-                            className="text-primary mt-0.5 shrink-0"
-                        />
+                    {!hold && (
+                        <div className="text-muted flex gap-2 text-[12px] leading-relaxed">
+                            <ShieldCheck size={14} className="text-primary mt-0.5 shrink-0" />
 
-                        <span>
-                            Secure checkout powered by Stripe. Seats are held
-                            for 5 minutes after reservation.
-                        </span>
-                    </div>}
+                            <span>
+                                Secure checkout powered by Stripe. Seats are held for 5 minutes
+                                after reservation.
+                            </span>
+                        </div>
+                    )}
                 </div>
             </section>
         </aside>

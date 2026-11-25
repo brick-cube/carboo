@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import api from "@/lib/api";
+import { AUTH_CHANGED_EVENT } from "@/lib/auth-events";
 
 const navigation = [
     { label: "Home", href: "/" },
@@ -17,6 +19,7 @@ export default function SiteHeader() {
 
     const [scrolled, setScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [accountName, setAccountName] = useState<string | null>(null);
 
     const isHomePage = pathname === "/";
     const transparent = isHomePage && !scrolled && !mobileMenuOpen;
@@ -40,6 +43,31 @@ export default function SiteHeader() {
     useEffect(() => {
         setMobileMenuOpen(false);
     }, [pathname]);
+
+    useEffect(() => {
+        let active = true;
+        const syncAccount = async () => {
+            if (!window.localStorage.getItem("carboo.accessToken")) {
+                if (active) setAccountName(null);
+                return;
+            }
+            try {
+                const response = await api.get("/auth/me");
+                if (active) setAccountName(response.data.data.user?.name ?? "My account");
+            } catch {
+                if (active) setAccountName(null);
+            }
+        };
+        const handleAuthChange = () => void syncAccount();
+        void syncAccount();
+        window.addEventListener(AUTH_CHANGED_EVENT, handleAuthChange);
+        window.addEventListener("storage", handleAuthChange);
+        return () => {
+            active = false;
+            window.removeEventListener(AUTH_CHANGED_EVENT, handleAuthChange);
+            window.removeEventListener("storage", handleAuthChange);
+        };
+    }, []);
 
     useEffect(() => {
         document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
@@ -94,15 +122,15 @@ export default function SiteHeader() {
                     {/* Desktop actions */}
                     <div className="hidden shrink-0 items-center gap-5 md:flex">
                         <Link
-                            href="/login"
+                            href={accountName ? "/account" : "/login"}
                             className={`text-[13px] font-semibold whitespace-nowrap transition-colors duration-300 ${actionTextColor}`}
                         >
-                            Log in
+                            {accountName ? "My account" : "Log in"}
                         </Link>
 
                         <Link
                             href="/trips"
-                            className="group bg-primary text-background hover:bg-primary-hover inline-flex h-[46px] items-center justify-center gap-3 rounded-full px-6 text-[13px] font-bold shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(255,205,24,0.18)]"
+                            className="group bg-primary hover:bg-primary-hover inline-flex h-[46px] items-center justify-center gap-3 rounded-full px-6 text-[13px] font-bold text-[#111111] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(255,205,24,0.18)]"
                         >
                             Find a ride
                             <span className="bg-background/10 flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-300 group-hover:rotate-45">
@@ -162,17 +190,17 @@ export default function SiteHeader() {
                         {/* Mobile actions */}
                         <div className="mt-7 flex flex-col gap-3">
                             <Link
-                                href="/login"
+                                href={accountName ? "/account" : "/login"}
                                 onClick={() => setMobileMenuOpen(false)}
                                 className="border-border text-foreground hover:border-primary hover:text-primary flex h-[48px] items-center justify-center rounded-full border text-[13px] font-semibold transition-colors"
                             >
-                                Log in
+                                {accountName ? "My account" : "Log in"}
                             </Link>
 
                             <Link
                                 href="/trips"
                                 onClick={() => setMobileMenuOpen(false)}
-                                className="bg-primary text-background hover:bg-primary-hover flex h-[50px] items-center justify-center gap-3 rounded-full text-[13px] font-bold transition-colors"
+                                className="bg-primary hover:bg-primary-hover flex h-[50px] items-center justify-center gap-3 rounded-full text-[13px] font-bold text-[#111111] transition-colors"
                             >
                                 Find a ride
                                 <ArrowUpRight size={16} />

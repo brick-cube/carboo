@@ -83,11 +83,6 @@ export interface CreateTripPayload {
     }>;
 }
 
-export interface GenerateTripsPayload {
-    fromDate: string;
-    toDate: string;
-}
-
 export interface UpdateTripDetailsPayload {
     startsAt: string;
     endsAt: string;

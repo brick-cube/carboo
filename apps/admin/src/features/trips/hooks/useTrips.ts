@@ -1,16 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     createTrip,
-    generateTrips,
     getTrip,
-    getTripTemplates,
     getTrips,
     updateTripDetails,
     updateTripStatus,
 } from "../services/trips.api";
 import type {
     CreateTripPayload,
-    GenerateTripsPayload,
     TripListParams,
     TripStatus,
     UpdateTripDetailsPayload,
@@ -21,7 +18,6 @@ export const tripKeys = {
     lists: () => [...tripKeys.all, "list"] as const,
     list: (params: TripListParams) => [...tripKeys.lists(), params] as const,
     detail: (id: string) => [...tripKeys.all, "detail", id] as const,
-    templates: ["trip-templates", "active"] as const,
 };
 
 export function useTrips(params: TripListParams) {
@@ -33,9 +29,6 @@ export function useTrip(id: string) {
         queryFn: () => getTrip(id),
         enabled: Boolean(id),
     });
-}
-export function useTripTemplatesForGeneration() {
-    return useQuery({ queryKey: tripKeys.templates, queryFn: getTripTemplates });
 }
 export function useCreateTrip() {
     const qc = useQueryClient();
@@ -64,18 +57,5 @@ export function useUpdateTripDetails() {
             qc.invalidateQueries({ queryKey: tripKeys.all });
             qc.invalidateQueries({ queryKey: tripKeys.detail(vars.id) });
         },
-    });
-}
-export function useGenerateTrips() {
-    const qc = useQueryClient();
-    return useMutation({
-        mutationFn: ({
-            templateId,
-            payload,
-        }: {
-            templateId: string;
-            payload: GenerateTripsPayload;
-        }) => generateTrips(templateId, payload),
-        onSuccess: () => qc.invalidateQueries({ queryKey: tripKeys.all }),
     });
 }

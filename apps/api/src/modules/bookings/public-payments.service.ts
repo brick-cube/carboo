@@ -3,6 +3,7 @@ import { BookingStatus, PaymentStatus, Prisma, SeatLockStatus, TripSeatSegmentSt
 import { prisma } from "../../config/database.js";
 import { env } from "../../config/env.js";
 import { AppError } from "../../common/errors/app-error.js";
+import { trySendBookingConfirmationEmail } from "./booking-emails.service.js";
 
 function stripeClient() {
   if (!env.STRIPE_SECRET_KEY) throw new AppError("PAYMENTS_UNAVAILABLE", "Online payment is not configured on this server", 503);
@@ -73,6 +74,7 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string | u
         await tx.tripSeatSegment.updateMany({ where: { tripId: booking.tripId, vehicleSeatId: bookingSeat.vehicleSeatId, segmentIndex: { gte: booking.fromStopIndex, lt: booking.toStopIndex }, lockId: booking.seatLock!.id, status: TripSeatSegmentStatus.LOCKED }, data: { status: TripSeatSegmentStatus.BOOKED, bookingSeatId: bookingSeat.id } });
       }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    await trySendBookingConfirmationEmail(booking.id);
     return;
   }
   if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {

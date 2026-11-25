@@ -1,5 +1,6 @@
 import { Luggage } from "lucide-react";
 import type { BaggageOption } from "./trip-detail.types";
+import { formatCad } from "@/lib/currency";
 
 type Props = {
     options: BaggageOption[];
@@ -10,12 +11,7 @@ type Props = {
     onChange: (id: string) => void;
 };
 
-const money = (value: number | string) =>
-    new Intl.NumberFormat("en-CA", {
-        style: "currency",
-        currency: "CAD",
-        maximumFractionDigits: 2,
-    }).format(Number(value));
+const money = (value: number | string) => formatCad(value);
 
 export default function BaggageSelector({
     options,

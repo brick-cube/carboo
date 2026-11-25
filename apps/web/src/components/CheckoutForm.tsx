@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, LockKeyhole, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
+import { formatCad } from "@/lib/currency";
 type Hold = {
     bookingId: string;
     bookingCode: string;
@@ -90,10 +91,7 @@ export function CheckoutForm({ params }: { params: Record<string, string | undef
                         longer, but payments after the hold expires are refunded.
                     </p>
                     <div style={{ fontSize: 20, fontWeight: 850, margin: "20px 0" }}>
-                        {new Intl.NumberFormat("en-CA", {
-                            style: "currency",
-                            currency: hold.currency,
-                        }).format(Number(hold.subtotal))}
+                        {formatCad(hold.subtotal)}
                     </div>
                     {error && (
                         <p role="alert" style={{ color: "#a84839", fontSize: 13 }}>

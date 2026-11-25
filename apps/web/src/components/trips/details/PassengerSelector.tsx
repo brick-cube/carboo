@@ -32,7 +32,7 @@ export default function PassengerSelector({ count, max, disabled = false, onChan
                         type="button"
                         disabled={disabled || count >= max}
                         onClick={() => onChange(count + 1)}
-                        className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg hover:opacity-90 disabled:opacity-30"
+                        className="bg-primary text-background flex size-8 items-center justify-center rounded-lg hover:opacity-90 disabled:opacity-30"
                         aria-label="Increase passengers"
                     >
                         <Plus size={14} />

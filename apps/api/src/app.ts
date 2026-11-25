@@ -25,6 +25,7 @@ import publicBookingsRoutes from "./modules/bookings/public-bookings.routes.js";
 import { stripeWebhookController } from "./modules/bookings/public-bookings.controller.js";
 import cloudinaryUploadRoutes from "./modules/uploads/cloudinary.routes.js";
 import baggageOptionsRoutes from "./modules/baggage-options/baggage-options.routes.js";
+import adminDataRoutes from "./modules/admin-data/admin-data.routes.js";
 
 const app = express();
 
@@ -99,6 +100,7 @@ app.use(`${env.API_PREFIX}/auth`, authRoutes);
 
 // User routes
 app.use(`${env.API_PREFIX}/users`, usersRoutes);
+app.use(env.API_PREFIX, adminDataRoutes);
 
 // Seat configurations routes
 app.use(`${env.API_PREFIX}/seat-configurations`, seatConfigurationsRoutes);

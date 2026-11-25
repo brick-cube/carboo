@@ -7,7 +7,6 @@ import { authorize } from "../../common/middleware/authorize.js";
 
 import {
   createTripTemplateController,
-  generateTripsController,
   getTripTemplateController,
   listTripTemplatesController,
   updateTripTemplateController,
@@ -23,6 +22,5 @@ router.get("/", listTripTemplatesController);
 router.get("/:id", getTripTemplateController);
 router.patch("/:id", updateTripTemplateController);
 router.patch("/:id/status", updateTripTemplateStatusController);
-router.post("/:id/generate", generateTripsController);
 
 export default router;

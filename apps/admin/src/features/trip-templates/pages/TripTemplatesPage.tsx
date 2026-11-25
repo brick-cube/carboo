@@ -180,14 +180,6 @@ export function TripTemplatesPage() {
                                                 >
                                                     Edit
                                                 </Link>
-                                                {template.status === "ACTIVE" && (
-                                                    <Link
-                                                        to={`/trips/generate?templateId=${template.id}`}
-                                                        className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
-                                                    >
-                                                        Generate
-                                                    </Link>
-                                                )}
                                                 <button
                                                     disabled={statusMutation.isPending}
                                                     onClick={() =>

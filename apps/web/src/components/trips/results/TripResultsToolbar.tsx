@@ -64,7 +64,7 @@ export function TripResultsToolbar({
                 </div>
 
                 <label className="min-w-0">
-                    <span className={labelClass}>Maximum fare (CAD)</span>
+                    <span className={labelClass}>Maximum fare (C$)</span>
 
                     <input
                         aria-label="Maximum fare"

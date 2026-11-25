@@ -1,6 +1,9 @@
 import { TripStatus } from "../../generated/prisma/client.js";
 import { prisma } from "../../config/database.js";
 import { logger } from "../../common/middleware/request-logger.js";
+import { sendTripReminderEmail, trySendBookingConfirmationEmail } from "../bookings/booking-emails.service.js";
+import { trySendCancellationEmail } from "../bookings/booking-emails.service.js";
+import { emailServiceStatus } from "../../common/utils/email.js";
 
 const BOARDING_LEAD_TIME_MS = 30 * 60 * 1000;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -12,6 +15,51 @@ async function updateTripStatuses() {
 
   try {
     const now = new Date();
+    const emailEnabled = emailServiceStatus().configured;
+
+    const confirmationEmails = emailEnabled ? await prisma.booking.findMany({
+      where: { status: "CONFIRMED", confirmationEmailSentAt: null },
+      select: { id: true },
+      orderBy: { confirmedAt: "asc" },
+      take: 100,
+    }) : [];
+    for (const booking of confirmationEmails) {
+      await trySendBookingConfirmationEmail(booking.id);
+    }
+
+    const reminderFrom = new Date(now.getTime() + 29 * 60_000);
+    const reminderTo = new Date(now.getTime() + 31 * 60_000);
+    const reminderBookings = emailEnabled ? await prisma.booking.findMany({
+      where: {
+        status: "CONFIRMED",
+        reminderEmailSentAt: null,
+        trip: { startsAt: { gte: reminderFrom, lt: reminderTo } },
+      },
+      select: { id: true },
+    }) : [];
+    for (const booking of reminderBookings) {
+      const claimed = await prisma.booking.updateMany({
+        where: { id: booking.id, status: "CONFIRMED", reminderEmailSentAt: null },
+        data: { reminderEmailSentAt: now },
+      });
+      if (claimed.count !== 1) continue;
+      const sent = await sendTripReminderEmail(booking.id);
+      if (!sent) {
+        await prisma.booking.updateMany({
+          where: { id: booking.id, reminderEmailSentAt: now },
+          data: { reminderEmailSentAt: null },
+        });
+      }
+    }
+    const cancellationEmails = emailEnabled ? await prisma.cancellation.findMany({
+      where: { notificationSentAt: null },
+      select: { bookingId: true },
+      orderBy: { createdAt: "asc" },
+      take: 100,
+    }) : [];
+    for (const cancellation of cancellationEmails) {
+      await trySendCancellationEmail(cancellation.bookingId);
+    }
 
     // This catches trips whose departure passed during an API restart too.
     const boarding = await prisma.trip.updateMany({
@@ -49,9 +97,9 @@ async function updateTripStatuses() {
       data: { status: "FAILED", failureMessage: "The 5-minute seat hold expired." },
     });
 
-    if (started.count || boarding.count || releasedSegments.count || expiredLocks.count || expiredBookings.count) {
+    if (started.count || boarding.count || releasedSegments.count || expiredLocks.count || expiredBookings.count || reminderBookings.length || confirmationEmails.length || cancellationEmails.length) {
       logger.info(
-        { boarding: boarding.count, inProgress: started.count, releasedSegments: releasedSegments.count, expiredLocks: expiredLocks.count, expiredBookings: expiredBookings.count },
+        { boarding: boarding.count, inProgress: started.count, releasedSegments: releasedSegments.count, expiredLocks: expiredLocks.count, expiredBookings: expiredBookings.count, tripReminders: reminderBookings.length, confirmationEmails: confirmationEmails.length, cancellationEmails: cancellationEmails.length },
         "Completed scheduled trip and seat-hold updates",
       );
     }

@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Clock3 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock3 } from "lucide-react";
 import api from "@/lib/api";
+import { formatCad } from "@/lib/currency";
 export function CheckoutSuccess({ sessionId }: { sessionId: string }) {
     const [data, setData] = useState<any>(null);
     const [error, setError] = useState("");
@@ -54,44 +55,107 @@ export function CheckoutSuccess({ sessionId }: { sessionId: string }) {
     const paid = data?.paymentStatus === "paid" && data?.bookingStatus === "CONFIRMED";
     const refundPending = data?.paymentRecordStatus === "REFUND_PENDING";
     return (
-        <div className="container" style={{ padding: "80px 0", maxWidth: 700 }}>
-            <section className="surface" style={{ padding: 34, textAlign: "center" }}>
-                {paid ? (
-                    <CheckCircle2 size={42} color="#126b58" style={{ margin: "0 auto" }} />
-                ) : (
-                    <Clock3 size={42} color="#d28a3c" style={{ margin: "0 auto" }} />
-                )}
-                <div className="eyebrow" style={{ marginTop: 14 }}>
-                    {paid ? "Payment received" : refundPending ? "Refund in progress" : "Confirming your payment"}
+        <main className="mx-auto flex min-h-[64vh] w-full max-w-7xl items-center justify-center px-4 pt-16 pb-16 sm:px-6 sm:pt-16 lg:px-10">
+            <section className="border-border bg-surface relative isolate w-full max-w-2xl overflow-hidden rounded-[28px] border p-6 shadow-[0_28px_90px_rgba(0,0,0,0.4)] sm:p-10 lg:p-12">
+                <div className="border-primary/15 pointer-events-none absolute -top-24 -right-24 -z-10 size-72 rounded-full border" />
+                <div className="bg-primary/10 pointer-events-none absolute -right-12 -bottom-24 -z-10 size-64 rounded-full blur-3xl" />
+
+                <div
+                    className={`flex size-16 items-center justify-center rounded-2xl ${paid ? "bg-primary text-background" : refundPending ? "bg-red-400/10 text-red-300" : "bg-primary/10 text-primary"}`}
+                >
+                    {paid ? (
+                        <CheckCircle2 size={30} />
+                    ) : (
+                        <Clock3 size={29} className={!refundPending ? "animate-pulse" : ""} />
+                    )}
                 </div>
-                <h1 style={{ fontSize: 31, letterSpacing: "-.05em", margin: "9px 0" }}>
-                            {paid ? "You’re all set." : refundPending ? "Your seat hold expired." : "One moment, please."}
+                <div className="mt-7 flex items-center gap-2">
+                    <span className="bg-primary h-[2px] w-6" />
+                    <span className="text-muted text-[10px] font-bold tracking-[0.18em] uppercase">
+                        {paid
+                            ? "Payment received"
+                            : refundPending
+                              ? "Refund in progress"
+                              : "Confirming your payment"}
+                    </span>
+                </div>
+                <h1 className="text-foreground mt-3 text-4xl font-semibold tracking-[-0.065em] sm:text-5xl">
+                    {paid
+                        ? "You’re all set."
+                        : refundPending
+                          ? "Your seat hold expired."
+                          : "One moment, please."}
                 </h1>
-                {error ? (
-                    <p style={{ color: "#a84839" }}>{error}</p>
-                ) : (
-                    data && (
-                        <p style={{ color: "#607673", lineHeight: 1.7 }}>
-                            Booking reference <b>{data.bookingCode}</b>.{" "}
-                            {paid
-                                ? "Your trip is confirmed."
-                                : refundPending
-                                  ? "The payment arrived after your five-minute seat hold expired, so a refund was initiated."
-                                  : data.bookingStatus === "CONFIRMED"
-                                    ? "Your booking is confirmed."
-                                    : "Stripe received your payment. We’re waiting for the secure webhook to confirm your booking."}
-                        </p>
-                    )
+                <p className="text-muted mt-4 max-w-lg text-sm leading-7">
+                    {error
+                        ? error
+                        : !data
+                          ? "We’re checking your payment and booking details."
+                          : paid
+                            ? "Your trip is confirmed. We’ve saved your booking details to your account."
+                            : refundPending
+                              ? "The payment arrived after your five-minute seat hold expired, so a refund was initiated."
+                              : "Stripe received your payment. We’re waiting for the secure confirmation to finish."}
+                </p>
+
+                {data && (
+                    <div className="border-border bg-background/70 mt-7 grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 sm:p-5">
+                        <div>
+                            <p className="text-muted text-[9px] font-bold tracking-[0.15em] uppercase">
+                                Booking reference
+                            </p>
+                            <p className="text-foreground mt-1.5 font-mono text-sm font-semibold tracking-wide">
+                                {data.bookingCode}
+                            </p>
+                        </div>
+                        {data.amount != null && (
+                            <div className="sm:text-right">
+                                <p className="text-muted text-[9px] font-bold tracking-[0.15em] uppercase">
+                                    Total paid
+                                </p>
+                                <p className="text-foreground mt-1.5 text-sm font-semibold">
+                                    {formatCad(data.amount)}
+                                </p>
+                            </div>
+                        )}
+                    </div>
                 )}
-                <div style={{ display: "flex", justifyContent: "center", gap: 10, marginTop: 22 }}>
-                    <button className="btn-secondary" onClick={() => location.reload()}>
-                        Refresh status
-                    </button>
-                    <Link href="/account" className="btn-primary">
-                        Go to my trips
+
+                {!paid && !refundPending && !error && (
+                    <p className="text-muted mt-4 inline-flex items-center gap-2 text-[11px]">
+                        <span className="bg-primary size-1.5 animate-pulse rounded-full" />
+                        Payment status updates automatically.
+                    </p>
+                )}
+
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                    {paid ? (
+                        <Link
+                            href="/account"
+                            className="group bg-primary text-background hover:bg-primary-hover inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition"
+                        >
+                            View my trips{" "}
+                            <ArrowRight
+                                size={16}
+                                className="transition-transform group-hover:translate-x-1"
+                            />
+                        </Link>
+                    ) : (
+                        <button
+                            onClick={() => location.reload()}
+                            className="bg-primary text-background hover:bg-primary-hover inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition"
+                        >
+                            Refresh status <ArrowRight size={16} />
+                        </button>
+                    )}
+                    <Link
+                        href="/trips"
+                        className="border-border text-foreground hover:border-primary/50 hover:text-primary inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-semibold transition"
+                    >
+                        <ArrowLeft size={15} /> Back to trips
                     </Link>
                 </div>
             </section>
-        </div>
+        </main>
     );
 }

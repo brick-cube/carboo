@@ -8,6 +8,7 @@ import { authorize } from "../../common/middleware/authorize.js";
 import {
   changeMyPasswordController,
   getMyProfileController,
+  getMyBookingController,
   getUserController,
   listUsersController,
   updateMyProfileController,
@@ -24,6 +25,7 @@ router.use(authenticate);
 // Current user's profile
 router.get("/me", getMyProfileController);
 router.get("/me/bookings", listMyBookingsController);
+router.get("/me/bookings/:bookingCode", getMyBookingController);
 router.post("/me/bookings/:bookingId/cancellation", requestMyBookingCancellationController);
 router.patch("/me", updateMyProfileController);
 router.patch("/me/password", changeMyPasswordController);

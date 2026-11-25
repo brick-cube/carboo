@@ -37,7 +37,7 @@ export function SearchPanel({
     const [to, setTo] = useState("");
     const [date, setDate] = useState("");
     const [today, setToday] = useState("");
-    const [passengers, setPassengers] = useState("");
+    const [passengers, setPassengers] = useState("1");
 
     // Read existing URL parameters and set today's minimum date.
     useEffect(() => {
@@ -51,7 +51,7 @@ export function SearchPanel({
         const initialFrom = params.get("from") || "";
         const initialTo = params.get("to") || "";
         const initialDate = params.get("date") || "";
-        const initialPassengers = params.get("passengers") || "";
+        const initialPassengers = params.get("passengers") || "1";
 
         setFrom(initialFrom);
         setTo(initialTo);
@@ -60,7 +60,7 @@ export function SearchPanel({
         setDate(initialDate && initialDate >= todayDate ? initialDate : "");
 
         // Passenger count must be between 1 and 8.
-        setPassengers(/^[1-8]$/.test(initialPassengers) ? initialPassengers : "");
+        setPassengers(/^[1-8]$/.test(initialPassengers) ? initialPassengers : "1");
     }, []);
 
     // Fetch routes without automatically selecting any route.

@@ -42,18 +42,18 @@ const sections = [
     {
         title: "BOOKING",
         links: [
-            { label: "Bookings", path: "/bookings", icon: MapPinned, disabled: true },
-            { label: "Customers", path: "/customers", icon: Users, disabled: true },
-            { label: "Payments", path: "/payments", icon: CreditCard, disabled: true },
+            { label: "Bookings", path: "/bookings", icon: MapPinned },
+            { label: "Customers", path: "/customers", icon: Users },
+            { label: "Payments", path: "/payments", icon: CreditCard },
         ],
     },
     {
         title: "ANALYTICS",
-        links: [{ label: "Reports", path: "/reports", icon: BarChart3, disabled: true }],
+        links: [{ label: "Reports", path: "/reports", icon: BarChart3 }],
     },
     {
         title: "SYSTEM",
-        links: [{ label: "Settings", path: "/settings", icon: Settings, disabled: true }],
+        links: [{ label: "Settings", path: "/settings", icon: Settings }],
     },
 ];
 

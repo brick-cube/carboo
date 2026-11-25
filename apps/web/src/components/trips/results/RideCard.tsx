@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, CarFront, Clock3, MapPin, Users } from "lucide-react";
 import type { Ride } from "./types";
+import { formatCad } from "@/lib/currency";
 
 export function RideCard({ ride, passengers }: { ride: Ride; passengers: number }) {
     const duration = Math.max(
@@ -15,16 +16,8 @@ export function RideCard({ ride, passengers }: { ride: Ride; passengers: number 
             timeZone: ride.timeZone,
         }).format(new Date(value));
 
-    // Always display CAD.
-    const cadFormatter = new Intl.NumberFormat("en-CA", {
-        style: "currency",
-        currency: "CAD",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
-
-    const price = cadFormatter.format(ride.fare);
-    const totalPrice = cadFormatter.format(ride.fare * passengers);
+    const price = formatCad(ride.fare);
+    const totalPrice = formatCad(ride.fare * passengers);
 
     const isRecurring = ride.kind === "template";
 
@@ -148,7 +141,7 @@ export function RideCard({ ride, passengers }: { ride: Ride; passengers: number 
                     <div className="flex flex-col items-end lg:items-stretch">
                         <Link
                             href={`/trips/${encodeURIComponent(ride.id)}?from=${ride.fromStopIndex}&to=${ride.toStopIndex}&passengers=${passengers}`}
-                            className="group/button bg-primary text-background hover:bg-primary-hover flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[10px] font-bold transition sm:h-10 sm:text-xs lg:w-full"
+                            className="group/button bg-primary hover:bg-primary-hover flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[10px] font-bold text-[#111111] transition sm:h-10 sm:text-xs lg:w-full"
                         >
                             Choose ride
                             <ArrowUpRight

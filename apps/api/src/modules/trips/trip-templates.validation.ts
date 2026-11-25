@@ -248,17 +248,6 @@ export const templateListSchema = z.object({
   recurrenceType: recurrenceSchema.optional(),
 });
 
-export const generateTripsSchema = z.object({
-  fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-}).refine(
-  (data) => data.toDate >= data.fromDate,
-  {
-    path: ["toDate"],
-    message: "End date cannot be before start date",
-  },
-);
-
 export type CreateTripTemplateInput = z.infer<
   typeof createTripTemplateSchema
 >;

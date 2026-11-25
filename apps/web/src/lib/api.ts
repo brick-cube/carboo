@@ -1,4 +1,5 @@
 import axios from "axios";
+import { notifyAuthChanged } from "@/lib/auth-events";
 
 const baseURL = `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/v1`;
 const api = axios.create({
@@ -11,7 +12,26 @@ const api = axios.create({
 
 let refreshRequest: Promise<string | null> | null = null;
 
+function isPublicDiscoveryRequest(config: { method?: string; url?: string }) {
+    const method = (config.method ?? "get").toLowerCase();
+    const path = (config.url ?? "").split("?")[0];
+    if (method !== "get" || !path.startsWith("/public/")) return false;
+
+    return (
+        path === "/public/routes" ||
+        path === "/public/baggage-options" ||
+        path === "/public/trips/search" ||
+        /^\/public\/bookings\/[^/]+$/.test(path) ||
+        /^\/public\/trips\/[^/]+$/.test(path)
+    );
+}
+
 api.interceptors.request.use((config) => {
+    if (isPublicDiscoveryRequest(config)) {
+        delete config.headers.Authorization;
+        return config;
+    }
+
     if (typeof window !== "undefined") {
         const token = window.localStorage.getItem("carboo.accessToken");
         if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -28,6 +48,7 @@ api.interceptors.response.use(
             error.response?.status !== 401 ||
             !request ||
             request._carbooRetried ||
+            isPublicDiscoveryRequest(request) ||
             /\/auth\/(login|register|refresh)/.test(request.url ?? "")
         )
             throw error;
@@ -53,6 +74,7 @@ api.interceptors.response.use(
                 .catch(() => {
                     window.localStorage.removeItem("carboo.accessToken");
                     window.localStorage.removeItem("carboo.csrfToken");
+                    notifyAuthChanged();
                     return null;
                 })
                 .finally(() => {

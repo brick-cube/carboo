@@ -21,9 +21,17 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
     const [maxFare, setMaxFare] = useState("");
 
     const passengers = Number(initial.passengers || 1);
+    const hasSearch = Boolean(initial.from?.trim() && initial.to?.trim() && initial.date?.trim());
 
     useEffect(() => {
         let cancelled = false;
+
+        if (!hasSearch) {
+            setRides([]);
+            setError("");
+            setLoading(false);
+            return;
+        }
 
         setLoading(true);
         setError("");
@@ -54,7 +62,7 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
         return () => {
             cancelled = true;
         };
-    }, [initial.date, initial.from, initial.to, initial.passengers]);
+    }, [hasSearch, initial.date, initial.from, initial.to, initial.passengers]);
 
     const sorted = useMemo(() => {
         return rides
@@ -90,7 +98,15 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
             });
     }, [rides, sort, timeFilter, maxFare]);
 
-    const stateType = loading ? "loading" : error ? "error" : !sorted.length ? "empty" : null;
+    const stateType = !hasSearch
+        ? "prompt"
+        : loading
+          ? "loading"
+          : error
+            ? "error"
+            : !sorted.length
+              ? "empty"
+              : null;
 
     return (
         <main className="bg-background min-h-screen">
@@ -108,14 +124,16 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
                 </div>
 
                 <section className="mt-10 md:mt-12">
-                    <TripResultsToolbar
-                        sort={sort}
-                        timeFilter={timeFilter}
-                        maxFare={maxFare}
-                        onSortChange={setSort}
-                        onTimeFilterChange={setTimeFilter}
-                        onMaxFareChange={setMaxFare}
-                    />
+                    {hasSearch && (
+                        <TripResultsToolbar
+                            sort={sort}
+                            timeFilter={timeFilter}
+                            maxFare={maxFare}
+                            onSortChange={setSort}
+                            onTimeFilterChange={setTimeFilter}
+                            onMaxFareChange={setMaxFare}
+                        />
+                    )}
 
                     <div className="mt-5">
                         {stateType ? (
