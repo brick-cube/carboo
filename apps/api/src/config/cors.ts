@@ -31,6 +31,7 @@ export const corsMiddleware = cors({
         "Content-Type",
         "Authorization",
         "X-CSRF-Token",
+        "X-Carboo-Client",
     ],
 
     optionsSuccessStatus: 204,

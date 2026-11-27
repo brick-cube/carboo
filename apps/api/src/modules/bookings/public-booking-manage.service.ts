@@ -1,7 +1,6 @@
-import { BookingStatus } from "../../generated/prisma/client.js";
 import { prisma } from "../../config/database.js";
 import { AppError } from "../../common/errors/app-error.js";
-import { trySendCancellationEmail } from "./booking-emails.service.js";
+import { cancelBookingImmediately } from "./cancellation.service.js";
 
 function maskName(value: string) {
   return value.split(/\s+/).filter(Boolean).map((part) => `${part[0]}${"•".repeat(Math.max(2, Math.min(part.length - 1, 6)))}`).join(" ");
@@ -50,16 +49,10 @@ export async function getPublicBookingManage(bookingCode: string) {
 }
 
 export async function requestGuestBookingCancellation(bookingCode: string, email: string, reason?: string) {
-  const booking = await prisma.booking.findUnique({
-    where: { bookingCode: bookingCode.toUpperCase() },
-    include: { cancellation: true },
+  const cancellation = await cancelBookingImmediately({
+    bookingCode,
+    guestEmail: email,
+    ...(reason !== undefined ? { reason } : {}),
   });
-  if (!booking || booking.userId || booking.customerEmail.toLowerCase() !== email.toLowerCase()) {
-    throw new AppError("BOOKING_NOT_FOUND", "We could not verify that guest booking. Check the reference and email.", 404);
-  }
-  if (booking.status !== BookingStatus.CONFIRMED) throw new AppError("BOOKING_NOT_CANCELLABLE", "Only confirmed bookings can be cancelled", 409);
-  if (booking.cancellation) throw new AppError("CANCELLATION_ALREADY_REQUESTED", "A cancellation request already exists", 409);
-  const cancellation = await prisma.cancellation.create({ data: { bookingId: booking.id, reason: reason?.trim() || null } });
-  await trySendCancellationEmail(booking.id);
   return { status: cancellation.status, reason: cancellation.reason, createdAt: cancellation.createdAt };
 }

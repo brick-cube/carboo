@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
     Armchair,
     ArrowRight,
@@ -12,7 +12,7 @@ import {
     X,
 } from "lucide-react";
 import api from "@/lib/api";
-import { notifyAuthChanged } from "@/lib/auth-events";
+import { AUTH_CHANGED_EVENT, notifyAuthChanged } from "@/lib/auth-events";
 import { formatCad } from "@/lib/currency";
 
 type User = { id: string; name: string; email: string; phone?: string | null };
@@ -44,6 +44,7 @@ const statusTone: Record<string, string> = {
 
 export default function AccountPage() {
     const [user, setUser] = useState<User | null>(null);
+    const [loadingAccount, setLoadingAccount] = useState(true);
     const [bookings, setBookings] = useState<Booking[]>([]);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
@@ -67,17 +68,52 @@ export default function AccountPage() {
             window.removeEventListener("keydown", onKeyDown);
         };
     }, [cancelBooking, cancelSubmitting]);
-    useEffect(() => {
-        Promise.all([api.get("/auth/me"), api.get("/users/me/bookings")])
-            .then(([u, b]) => {
-                const profile = u.data.data.user as User;
-                setUser(profile);
-                setName(profile.name);
-                setPhone(profile.phone ?? "");
-                setBookings(b.data.data);
-            })
-            .catch(() => setError("Sign in to view your account."));
+    const loadAccount = useCallback(async () => {
+        setLoadingAccount(true);
+        setError("");
+        try {
+            const response = await api.get("/auth/me");
+            const profile = response.data.data.user as User;
+            setUser(profile);
+            setName(profile.name);
+            setPhone(profile.phone ?? "");
+            try {
+                const bookingsResponse = await api.get("/users/me/bookings");
+                setBookings(bookingsResponse.data.data ?? []);
+            } catch {
+                // A booking-list failure should not make a valid signed-in user look logged out.
+                setBookings([]);
+            }
+        } catch {
+            setUser(null);
+            setBookings([]);
+            setError("Sign in to view your account.");
+        } finally {
+            setLoadingAccount(false);
+        }
     }, []);
+    useEffect(() => {
+        void loadAccount();
+        const authChanged = () => {
+            if (localStorage.getItem("carboo.accessToken")) {
+                void loadAccount();
+            } else {
+                setUser(null);
+                setBookings([]);
+                setError("Sign in to view your account.");
+                setLoadingAccount(false);
+            }
+        };
+        const onFocus = () => {
+            if (localStorage.getItem("carboo.accessToken")) void loadAccount();
+        };
+        window.addEventListener(AUTH_CHANGED_EVENT, authChanged);
+        window.addEventListener("focus", onFocus);
+        return () => {
+            window.removeEventListener(AUTH_CHANGED_EVENT, authChanged);
+            window.removeEventListener("focus", onFocus);
+        };
+    }, [loadAccount]);
     async function saveProfile(e: React.FormEvent) {
         e.preventDefault();
         setSaving(true);
@@ -93,24 +129,27 @@ export default function AccountPage() {
             setSaving(false);
         }
     }
-    async function requestCancellation(e: React.FormEvent<HTMLFormElement>) {
+    async function cancelBookingNow(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!cancelBooking) return;
         setCancelSubmitting(true);
         try {
-            await api.post(`/users/me/bookings/${cancelBooking.id}/cancellation`, {
+            const response = await api.post(`/users/me/bookings/${cancelBooking.id}/cancellation`, {
                 reason: cancelReason.trim() || undefined,
             });
-            setNotice("Cancellation request sent. It will remain active until reviewed.");
+            const cancellation = response.data?.data;
+            setNotice("Booking cancelled. Its seats are available for other travellers. No refund will be issued.");
             setBookings((current) =>
                 current.map((b) =>
-                    b.id === cancelBooking.id ? { ...b, cancellation: { status: "REQUESTED" } } : b,
+                    b.id === cancelBooking.id
+                        ? { ...b, status: "CANCELLED", cancellation: { status: cancellation?.status ?? "APPROVED" } }
+                        : b,
                 ),
             );
             setCancelBooking(null);
             setCancelReason("");
         } catch (e: any) {
-            setNotice(e?.response?.data?.error?.message ?? "Could not request cancellation.");
+            setNotice(e?.response?.data?.error?.message ?? "Could not cancel this booking.");
         } finally {
             setCancelSubmitting(false);
         }
@@ -129,7 +168,7 @@ export default function AccountPage() {
             location.href = "/";
         }
     }
-    if (error)
+    if (error && !loadingAccount)
         return (
             <main className="mx-auto flex min-h-[55vh] w-full max-w-7xl items-center justify-center px-4 pt-24 pb-16 sm:px-6">
                 <section className="border-border bg-surface w-full max-w-lg rounded-3xl border p-8 text-center sm:p-10">
@@ -149,7 +188,7 @@ export default function AccountPage() {
                 </section>
             </main>
         );
-    if (!user)
+    if (loadingAccount || !user)
         return (
             <main className="mx-auto min-h-[55vh] w-full max-w-7xl px-4 pt-32 pb-16 sm:px-6">
                 <div className="border-border bg-surface text-muted mx-auto max-w-5xl animate-pulse rounded-3xl border p-8 text-sm">
@@ -361,8 +400,9 @@ export default function AccountPage() {
                                                 <Link href={`/account/bookings/${encodeURIComponent(b.bookingCode)}`} className="font-semibold text-primary hover:underline">Manage {b.bookingCode}</Link>
                                                 {b.cancellation && (
                                                     <span>
-                                                        Cancellation{" "}
-                                                        {b.cancellation.status.toLowerCase()}
+                                                        {b.cancellation.status === "APPROVED"
+                                                            ? "Cancelled · no refund"
+                                                            : `Cancellation ${b.cancellation.status.toLowerCase()}`}
                                                     </span>
                                                 )}
                                             </div>
@@ -371,7 +411,7 @@ export default function AccountPage() {
                                             <b className="text-foreground text-base">
                                                 {formatCad(b.totalAmount)}
                                             </b>
-                                            {b.status === "CONFIRMED" && !b.cancellation && (
+                                            {b.status === "CONFIRMED" && (!b.cancellation || b.cancellation.status === "REQUESTED") && (
                                                 <button
                                                     className="text-muted decoration-border hover:text-primary text-[10px] font-semibold underline underline-offset-4 transition"
                                                     onClick={() => {
@@ -379,7 +419,7 @@ export default function AccountPage() {
                                                         setCancelBooking(b);
                                                     }}
                                                 >
-                                                    Request cancellation
+                                                    Cancel booking
                                                 </button>
                                             )}
                                         </div>
@@ -413,7 +453,7 @@ export default function AccountPage() {
                                     id="cancellation-title"
                                     className="text-foreground mt-2 text-2xl font-semibold tracking-tight"
                                 >
-                                    Request cancellation?
+                                    Cancel this booking now?
                                 </h2>
                             </div>
                             <button
@@ -427,9 +467,8 @@ export default function AccountPage() {
                             </button>
                         </div>
                         <p className="text-muted mt-3 text-sm leading-6">
-                            Your request will be reviewed by the operator. If approved, this booking
-                            will be cancelled and its seats released for other travellers. No refund
-                            will be issued.
+                            This cancels the booking immediately and releases its seats for other
+                            travellers. No refund will be issued.
                         </p>
                         <div className="border-border bg-background/70 mt-5 rounded-2xl border p-4">
                             <p className="text-foreground text-xs font-semibold">
@@ -447,7 +486,7 @@ export default function AccountPage() {
                                 {cancelBooking.seats.map((seat) => seat.seatNumber).join(", ")}
                             </p>
                         </div>
-                        <form onSubmit={requestCancellation} className="mt-5 space-y-4">
+                        <form onSubmit={cancelBookingNow} className="mt-5 space-y-4">
                             <label className="block">
                                 <span className="text-foreground text-xs font-semibold">
                                     Reason{" "}
@@ -478,8 +517,8 @@ export default function AccountPage() {
                                     className="bg-primary text-background hover:bg-primary-hover inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition disabled:cursor-wait disabled:opacity-60"
                                 >
                                     {cancelSubmitting
-                                        ? "Sending request…"
-                                        : "Send cancellation request"}
+                                        ? "Cancelling…"
+                                        : "Cancel booking"}
                                 </button>
                             </div>
                         </form>

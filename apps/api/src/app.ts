@@ -26,6 +26,7 @@ import { stripeWebhookController } from "./modules/bookings/public-bookings.cont
 import cloudinaryUploadRoutes from "./modules/uploads/cloudinary.routes.js";
 import baggageOptionsRoutes from "./modules/baggage-options/baggage-options.routes.js";
 import adminDataRoutes from "./modules/admin-data/admin-data.routes.js";
+import contactRoutes from "./modules/contact/contact.routes.js";
 
 const app = express();
 
@@ -124,6 +125,7 @@ app.use(`${env.API_PREFIX}/trip-templates`, tripTemplatesRoutes);
 // Public customer discovery endpoints; booking actions remain separate.
 app.use(`${env.API_PREFIX}/public`, publicTripsRoutes);
 app.use(`${env.API_PREFIX}/public`, publicBookingsRoutes);
+app.use(`${env.API_PREFIX}/public`, contactRoutes);
 
 // 404 handler
 app.use(notFoundHandler);

@@ -24,6 +24,15 @@ body {
     min-height: 100vh;
 }
 
+.sidebar-nav-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.sidebar-nav-scroll::-webkit-scrollbar {
+    display: none;
+}
+
 button,
 input,
 textarea,

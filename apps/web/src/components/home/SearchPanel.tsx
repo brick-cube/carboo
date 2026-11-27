@@ -26,13 +26,16 @@ function formatLocalDate(date: Date) {
 export function SearchPanel({
     compact = false,
     bgColorBlack = false,
+    initialSearch,
 }: {
     compact?: boolean;
     bgColorBlack?: boolean;
+    initialSearch?: { from?: string; to?: string; date?: string; passengers?: string };
 }) {
     const router = useRouter();
 
     const [routes, setRoutes] = useState<RouteOption[]>([]);
+    const [routesLoaded, setRoutesLoaded] = useState(false);
     const [from, setFrom] = useState("");
     const [to, setTo] = useState("");
     const [date, setDate] = useState("");
@@ -46,12 +49,11 @@ export function SearchPanel({
 
         setToday(todayDate);
 
-        const params = new URLSearchParams(window.location.search);
-
-        const initialFrom = params.get("from") || "";
-        const initialTo = params.get("to") || "";
-        const initialDate = params.get("date") || "";
-        const initialPassengers = params.get("passengers") || "1";
+        const params = initialSearch ? null : new URLSearchParams(window.location.search);
+        const initialFrom = initialSearch?.from ?? params?.get("from") ?? "";
+        const initialTo = initialSearch?.to ?? params?.get("to") ?? "";
+        const initialDate = initialSearch?.date ?? params?.get("date") ?? "";
+        const initialPassengers = initialSearch?.passengers ?? params?.get("passengers") ?? "1";
 
         setFrom(initialFrom);
         setTo(initialTo);
@@ -61,7 +63,7 @@ export function SearchPanel({
 
         // Passenger count must be between 1 and 8.
         setPassengers(/^[1-8]$/.test(initialPassengers) ? initialPassengers : "1");
-    }, []);
+    }, [initialSearch?.from, initialSearch?.to, initialSearch?.date, initialSearch?.passengers]);
 
     // Fetch routes without automatically selecting any route.
     useEffect(() => {
@@ -75,6 +77,7 @@ export function SearchPanel({
                 }));
 
                 setRoutes(orderedRoutes);
+                setRoutesLoaded(true);
             })
             .catch(() => {
                 setRoutes([]);
@@ -107,12 +110,12 @@ export function SearchPanel({
     // If a URL destination doesn't belong to the selected origin,
     // don't show it as a valid selection.
     useEffect(() => {
-        if (!from || !to) return;
+        if (!routesLoaded || !from || !to) return;
 
         if (!destinations.includes(to)) {
             setTo("");
         }
-    }, [from, to, routes]);
+    }, [from, to, routes, routesLoaded]);
 
     function selectOrigin(origin: string) {
         setFrom(origin);

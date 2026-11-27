@@ -4,6 +4,7 @@ import { useTrip } from "../hooks/useTrips";
 import TripStatusBadge from "../components/TripStatusBadge";
 import TripStatusControl from "../components/TripStatusControl";
 import { formatDateTime } from "../utils";
+import { money } from "../../../lib/adminData";
 export default function TripDetailsPage() {
     const { id = "" } = useParams();
     const query = useTrip(id);
@@ -171,7 +172,7 @@ export default function TripDetailsPage() {
                                         </td>
                                         <td>{fare.seatType ?? "All seats"}</td>
                                         <td className="font-semibold">
-                                            {fare.currency} {Number(fare.amount).toFixed(2)}
+                                            {money(fare.amount, fare.currency || "CAD")}
                                         </td>
                                     </tr>
                                 ))}

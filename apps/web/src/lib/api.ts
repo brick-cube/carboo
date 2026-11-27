@@ -7,6 +7,7 @@ const api = axios.create({
     withCredentials: true,
     headers: {
         "Content-Type": "application/json",
+        "X-Carboo-Client": "web",
     },
 });
 
@@ -61,6 +62,7 @@ api.interceptors.response.use(
                     {
                         withCredentials: true,
                         headers: {
+                            "X-Carboo-Client": "web",
                             "X-CSRF-Token": window.localStorage.getItem("carboo.csrfToken") ?? "",
                         },
                     },

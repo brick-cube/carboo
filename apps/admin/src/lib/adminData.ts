@@ -79,8 +79,6 @@ export type AdminCustomer = {
 export const adminDataApi = {
     bookings: (params: PageQuery & { status?: string; type?: string }) =>
         getPage<AdminBooking>("/bookings", params),
-    decideCancellation: (bookingId: string, decision: "APPROVED" | "REJECTED") =>
-        api.patch(`/bookings/${bookingId}/cancellation`, { decision }),
     payments: (params: PageQuery & { status?: string }) =>
         getPage<AdminPayment>("/payments", params),
     customers: (params: PageQuery & { status?: string; type?: string }) =>
@@ -88,7 +86,14 @@ export const adminDataApi = {
 };
 
 export function money(amount: number | string, currency: string) {
-    return new Intl.NumberFormat("en-CA", { style: "currency", currency }).format(Number(amount));
+    const value = Number(amount);
+    if (currency.toUpperCase() === "CAD") {
+        return `C$${new Intl.NumberFormat("en-CA", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(value)}`;
+    }
+    return new Intl.NumberFormat("en-CA", { style: "currency", currency }).format(value);
 }
 
 export function localDateTime(value: string, timeZone = "America/Toronto") {

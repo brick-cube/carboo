@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, CalendarDays, CreditCard, Users } from "lucide-react";
 import api from "../../../lib/api";
+import { money } from "../../../lib/adminData";
 
 type Analytics = {
     bookings: number; confirmedBookings: number; guestBookings: number; accountBookings: number;
@@ -10,7 +11,7 @@ type Analytics = {
     dailyRevenue: { day: string; amount: number | string; count: number }[];
 };
 function unwrap(response: any) { return response?.data?.data ?? response?.data; }
-function cad(value: number | string) { return new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(Number(value ?? 0)).replace("CA$", "C$"); }
+function cad(value: number | string) { return money(value ?? 0, "CAD"); }
 
 export default function ReportsPage() {
     const today = new Date().toISOString().slice(0, 10);

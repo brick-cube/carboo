@@ -1,7 +1,5 @@
-import { BookingStatus, CancellationStatus, Prisma, TripSeatSegmentStatus } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../config/database.js";
-import { AppError } from "../../common/errors/app-error.js";
-import { trySendCancellationEmail } from "../bookings/booking-emails.service.js";
 import { emailServiceStatus } from "../../common/utils/email.js";
 import { env } from "../../config/env.js";
 import type { z } from "zod";
@@ -48,66 +46,6 @@ export async function listAdminBookings(query: BookingsQuery) {
     prisma.booking.count({ where }),
   ]);
   return { items, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) } };
-}
-
-export async function decideAdminCancellation(
-  bookingId: string,
-  decision: "APPROVED" | "REJECTED",
-  processedById: string,
-) {
-  const result = await prisma.$transaction(async (tx) => {
-    const cancellation = await tx.cancellation.findUnique({
-      where: { bookingId },
-      include: { booking: { include: { seats: true } } },
-    });
-    if (!cancellation) {
-      throw new AppError("CANCELLATION_NOT_FOUND", "Cancellation request not found", 404);
-    }
-    if (cancellation.status !== CancellationStatus.REQUESTED) {
-      throw new AppError("CANCELLATION_ALREADY_PROCESSED", "This cancellation request has already been processed", 409);
-    }
-    if (decision === "APPROVED" && cancellation.booking.status !== BookingStatus.CONFIRMED) {
-      throw new AppError("BOOKING_NOT_CANCELLABLE", "Only confirmed bookings can be cancelled", 409);
-    }
-
-    const processedAt = new Date();
-    const finalStatus = decision === "APPROVED" ? CancellationStatus.APPROVED : CancellationStatus.REJECTED;
-    const claimed = await tx.cancellation.updateMany({
-      where: { id: cancellation.id, status: CancellationStatus.REQUESTED },
-      data: { status: finalStatus, processedAt, processedById },
-    });
-    if (claimed.count !== 1) {
-      throw new AppError("CANCELLATION_ALREADY_PROCESSED", "This cancellation request has already been processed", 409);
-    }
-
-    if (decision === "APPROVED") {
-      const cancelledBooking = await tx.booking.updateMany({
-        where: { id: cancellation.bookingId, status: BookingStatus.CONFIRMED },
-        data: { status: BookingStatus.CANCELLED, cancelledAt: processedAt },
-      });
-      if (cancelledBooking.count !== 1) {
-        throw new AppError("BOOKING_NOT_CANCELLABLE", "Only confirmed bookings can be cancelled", 409);
-      }
-      const bookingSeatIds = cancellation.booking.seats.map((seat) => seat.id);
-      if (bookingSeatIds.length) {
-        await tx.tripSeatSegment.updateMany({
-          where: {
-            bookingSeatId: { in: bookingSeatIds },
-            status: TripSeatSegmentStatus.BOOKED,
-          },
-          data: {
-            status: TripSeatSegmentStatus.AVAILABLE,
-            bookingSeatId: null,
-            lockId: null,
-          },
-        });
-      }
-    }
-
-    return tx.cancellation.findUniqueOrThrow({ where: { id: cancellation.id } });
-  });
-  await trySendCancellationEmail(bookingId);
-  return result;
 }
 
 export async function listAdminPayments(query: PaymentsQuery) {

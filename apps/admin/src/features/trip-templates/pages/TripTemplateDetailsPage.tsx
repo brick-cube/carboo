@@ -11,6 +11,7 @@ import {
 import { useTripTemplate } from "../hooks/useTripTemplates";
 import { TemplateStatusBadge } from "../components/TemplateStatusBadge";
 import { formatTemplateDate, recurrenceLabel, WEEKDAYS } from "../utils/trip-template.utils";
+import { money } from "../../../lib/adminData";
 
 export function TripTemplateDetailsPage() {
     const { id = "" } = useParams();
@@ -164,10 +165,7 @@ export function TripTemplateDetailsPage() {
                                     <td className="py-3">{fare.toStopIndex + 1}</td>
                                     <td className="py-3">{fare.seatType ?? "All seat types"}</td>
                                     <td className="py-3 text-right font-semibold">
-                                        {new Intl.NumberFormat("en-CA", {
-                                            style: "currency",
-                                            currency: fare.currency || "CAD",
-                                        }).format(Number(fare.amount))}
+                                        {money(fare.amount, fare.currency || "CAD")}
                                     </td>
                                 </tr>
                             ))}

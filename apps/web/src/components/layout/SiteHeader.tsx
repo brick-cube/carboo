@@ -10,8 +10,9 @@ import { AUTH_CHANGED_EVENT } from "@/lib/auth-events";
 const navigation = [
     { label: "Home", href: "/" },
     { label: "Find a trip", href: "/trips" },
-    { label: "About", href: "/#about" },
-    { label: "Contact", href: "/#contact" },
+    { label: "Contact", href: "/contact" },
+    // { label: "About", href: "/#about" },
+    // { label: "Contact", href: "/#contact" },
 ];
 
 export default function SiteHeader() {

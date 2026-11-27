@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CalendarDays, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { adminDataApi, localDateTime, money, statusTone } from "../../../lib/adminData";
 import BookingTabs from "../components/BookingTabs";
 
@@ -20,8 +20,6 @@ export default function BookingsPage() {
     const [from, setFrom] = useState("");
     const [to, setTo] = useState("");
     const [page, setPage] = useState(1);
-    const [actionError, setActionError] = useState("");
-    const queryClient = useQueryClient();
     const params = useMemo(
         () => ({
             page,
@@ -38,23 +36,6 @@ export default function BookingsPage() {
         queryKey: ["admin-bookings", params],
         queryFn: () => adminDataApi.bookings(params),
     });
-    const cancellationMutation = useMutation({
-        mutationFn: ({
-            bookingId,
-            decision,
-        }: {
-            bookingId: string;
-            decision: "APPROVED" | "REJECTED";
-        }) => adminDataApi.decideCancellation(bookingId, decision),
-        onSuccess: () => {
-            setActionError("");
-            void queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
-        },
-        onError: (error: any) =>
-            setActionError(
-                error?.response?.data?.error?.message ?? "Could not process cancellation request.",
-            ),
-    });
     const data = query.data;
     return (
         <div className="space-y-5">
@@ -68,14 +49,6 @@ export default function BookingsPage() {
                 </p>
             </header>
             <BookingTabs />
-            {actionError && (
-                <p
-                    role="alert"
-                    className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-                >
-                    {actionError}
-                </p>
-            )}
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 <div className="flex flex-col gap-3 border-b border-slate-100 p-4">
                     <div className="relative">
@@ -161,7 +134,7 @@ export default function BookingsPage() {
                                     "Total",
                                     "Payment",
                                     "Status",
-                                    "Cancellation action",
+                                    "Cancellation",
                                 ].map((h) => (
                                     <th key={h} className="px-4 py-3 font-semibold">
                                         {h}
@@ -254,49 +227,10 @@ export default function BookingsPage() {
                                             >
                                                 {b.status.replaceAll("_", " ")}
                                             </span>
-                                            {b.cancellation && (
-                                                <p className="mt-2 text-[10px] text-amber-700">
-                                                    Cancellation{" "}
-                                                    {b.cancellation.status.toLowerCase()}
-                                                </p>
-                                            )}
+                                            {b.cancellation && <p className="mt-2 text-[10px] text-amber-700">{b.cancellation.status === "APPROVED" ? "Cancelled automatically · no refund" : `Cancellation ${b.cancellation.status.toLowerCase()}`}</p>}
                                         </td>
                                         <td className="px-4 py-4">
-                                            {b.cancellation?.status === "REQUESTED" ? (
-                                                <div className="flex flex-col items-start gap-2">
-                                                    {b.cancellation.reason && (
-                                                        <p className="max-w-48 text-[10px] leading-4 text-slate-500">
-                                                            Reason: {b.cancellation.reason}
-                                                        </p>
-                                                    )}
-                                                    <button
-                                                        disabled={cancellationMutation.isPending}
-                                                        onClick={() =>
-                                                            cancellationMutation.mutate({
-                                                                bookingId: b.id,
-                                                                decision: "APPROVED",
-                                                            })
-                                                        }
-                                                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[10px] font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                                                    >
-                                                        <Check size={13} /> Approve · no refund
-                                                    </button>
-                                                    <button
-                                                        disabled={cancellationMutation.isPending}
-                                                        onClick={() =>
-                                                            cancellationMutation.mutate({
-                                                                bookingId: b.id,
-                                                                decision: "REJECTED",
-                                                            })
-                                                        }
-                                                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-semibold text-slate-600 transition hover:border-rose-200 hover:text-rose-700 disabled:opacity-50"
-                                                    >
-                                                        <X size={13} /> Reject
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-slate-400">—</span>
-                                            )}
+                                            {b.cancellation ? <div className="max-w-48 text-[10px] leading-4 text-slate-500">{b.cancellation.reason ? `Reason: ${b.cancellation.reason}` : "No reason provided"}</div> : <span className="text-xs text-slate-400">—</span>}
                                         </td>
                                     </tr>
                                 ))

@@ -7,12 +7,18 @@ import { AppError } from "../errors/app-error.js";
 export const REFRESH_COOKIE = "carboo_refresh";
 export const CSRF_COOKIE = "carboo_csrf";
 
+export function authCookieNames(client: string | undefined) {
+  const suffix = client === "admin" ? "admin" : "web";
+  return { refresh: `carboo_refresh_${suffix}`, csrf: `carboo_csrf_${suffix}` };
+}
+
 export function generateCsrfToken(): string {
   return randomBytes(32).toString("hex");
 }
 
 export const csrfProtection: RequestHandler = (req, _res, next) => {
-  const cookieToken = req.cookies?.[CSRF_COOKIE];
+  const names = authCookieNames(req.get("X-Carboo-Client"));
+  const cookieToken = req.cookies?.[names.csrf] ?? req.cookies?.[CSRF_COOKIE];
   const headerToken = req.get("X-CSRF-Token");
 
   if (

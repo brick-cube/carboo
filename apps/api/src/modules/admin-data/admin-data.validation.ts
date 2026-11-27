@@ -25,7 +25,3 @@ export const adminCustomersQuery = z.object({
   status: z.enum(["ACTIVE", "INACTIVE", "BLOCKED"]).optional(),
 });
 
-export const cancellationDecisionSchema = z.object({
-  bookingId: z.string().uuid(),
-  decision: z.enum(["APPROVED", "REJECTED"]),
-});

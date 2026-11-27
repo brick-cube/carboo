@@ -55,6 +55,14 @@ export function SiteFooter() {
                                         Find a trip
                                     </Link>
                                 </li>
+                                <li>
+                                    <Link
+                                        href="/contact"
+                                        className="transition-colors hover:text-[#ffcd18]"
+                                    >
+                                        Contact us
+                                    </Link>
+                                </li>
                             </ul>
                         </div>
 

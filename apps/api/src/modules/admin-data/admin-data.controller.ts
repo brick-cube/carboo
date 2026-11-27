@@ -1,8 +1,7 @@
 import type { Request, Response } from "express";
-import { AppError } from "../../common/errors/app-error.js";
 import { asyncHandler } from "../../common/utils/async-handler.js";
-import { adminBookingsQuery, adminCustomersQuery, adminPaymentsQuery, cancellationDecisionSchema } from "./admin-data.validation.js";
-import { decideAdminCancellation, getAdminAnalytics, getAdminSettings, listAdminBookings, listAdminCustomers, listAdminPayments } from "./admin-data.service.js";
+import { adminBookingsQuery, adminCustomersQuery, adminPaymentsQuery } from "./admin-data.validation.js";
+import { getAdminAnalytics, getAdminSettings, listAdminBookings, listAdminCustomers, listAdminPayments } from "./admin-data.service.js";
 import { z } from "zod";
 import { sendTestEmail } from "../../common/utils/email.js";
 
@@ -31,11 +30,3 @@ export const emailTestController = asyncHandler(async (req: Request, res: Respon
   res.json({ success: true, data: { sent: true } });
 });
 
-export const cancellationDecisionController = asyncHandler(async (req: Request, res: Response) => {
-  const bookingId = typeof req.params.bookingId === "string" ? req.params.bookingId : "";
-  const { bookingId: parsedBookingId, decision } = cancellationDecisionSchema.parse({ ...req.body, bookingId });
-  const processedById = req.auth?.user.id;
-  if (!processedById) throw new AppError("UNAUTHORIZED", "Authentication required", 401);
-  const cancellation = await decideAdminCancellation(parsedBookingId, decision, processedById);
-  res.json({ success: true, data: cancellation });
-});

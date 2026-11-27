@@ -8,6 +8,7 @@ import { env } from "../../config/env.js";
 import {
   CSRF_COOKIE,
   REFRESH_COOKIE,
+  authCookieNames,
   generateCsrfToken,
 } from "../../common/middleware/csrf.js";
 
@@ -37,29 +38,35 @@ const refreshCookieMaxAge =
   env.AUTH_REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
 
 function setAuthCookies(
+  req: Request,
   res: Response,
   refreshToken: string,
   csrfToken: string
 ) {
-  res.cookie(REFRESH_COOKIE, refreshToken, {
+  const names = authCookieNames(req.get("X-Carboo-Client"));
+  res.cookie(names.refresh, refreshToken, {
     ...cookieOptions,
     maxAge: refreshCookieMaxAge,
   });
 
-  res.cookie(CSRF_COOKIE, csrfToken, {
+  res.cookie(names.csrf, csrfToken, {
     ...cookieOptions,
     httpOnly: false,
     maxAge: refreshCookieMaxAge,
   });
 }
 
-function clearAuthCookies(res: Response) {
-  res.clearCookie(REFRESH_COOKIE, cookieOptions);
+function clearAuthCookies(req: Request, res: Response) {
+  const names = authCookieNames(req.get("X-Carboo-Client"));
+  res.clearCookie(names.refresh, cookieOptions);
 
-  res.clearCookie(CSRF_COOKIE, {
+  res.clearCookie(names.csrf, {
     ...cookieOptions,
     httpOnly: false,
   });
+  // Clear pre-scoped cookies for clients upgrading from an earlier version.
+  res.clearCookie(REFRESH_COOKIE, cookieOptions);
+  res.clearCookie(CSRF_COOKIE, { ...cookieOptions, httpOnly: false });
 }
 
 function requestMetadata(req: Request) {
@@ -75,7 +82,7 @@ export async function registerController(req: Request, res: Response) {
   const result = await registerCustomer(input, requestMetadata(req));
   const csrfToken = generateCsrfToken();
 
-  setAuthCookies(res, result.refreshToken, csrfToken);
+  setAuthCookies(req, res, result.refreshToken, csrfToken);
 
   return res.status(201).json({
     success: true,
@@ -98,7 +105,7 @@ export async function loginController(req: Request, res: Response) {
 
   const csrfToken = generateCsrfToken();
 
-  setAuthCookies(res, result.refreshToken, csrfToken);
+  setAuthCookies(req, res, result.refreshToken, csrfToken);
 
   return res.status(200).json({
     success: true,
@@ -121,7 +128,7 @@ export async function adminLoginController(req: Request, res: Response) {
 
   const csrfToken = generateCsrfToken();
 
-  setAuthCookies(res, result.refreshToken, csrfToken);
+  setAuthCookies(req, res, result.refreshToken, csrfToken);
 
   return res.status(200).json({
     success: true,
@@ -134,7 +141,8 @@ export async function adminLoginController(req: Request, res: Response) {
 }
 
 export async function refreshController(req: Request, res: Response) {
-  const refreshToken = req.cookies?.[REFRESH_COOKIE];
+  const names = authCookieNames(req.get("X-Carboo-Client"));
+  const refreshToken = req.cookies?.[names.refresh] ?? req.cookies?.[REFRESH_COOKIE];
 
   if (typeof refreshToken !== "string") {
     throw new AppError("UNAUTHORIZED", "Refresh token required", 401);
@@ -147,7 +155,7 @@ export async function refreshController(req: Request, res: Response) {
 
   const csrfToken = generateCsrfToken();
 
-  setAuthCookies(res, result.refreshToken, csrfToken);
+  setAuthCookies(req, res, result.refreshToken, csrfToken);
 
   return res.status(200).json({
     success: true,
@@ -160,13 +168,14 @@ export async function refreshController(req: Request, res: Response) {
 }
 
 export async function logoutController(req: Request, res: Response) {
-  const refreshToken = req.cookies?.[REFRESH_COOKIE];
+  const names = authCookieNames(req.get("X-Carboo-Client"));
+  const refreshToken = req.cookies?.[names.refresh] ?? req.cookies?.[REFRESH_COOKIE];
 
   await logout(
     typeof refreshToken === "string" ? refreshToken : undefined
   );
 
-  clearAuthCookies(res);
+  clearAuthCookies(req, res);
 
   return res.status(200).json({
     success: true,
@@ -180,7 +189,7 @@ export async function logoutAllController(req: Request, res: Response) {
   }
 
   await logoutAll(req.auth.user.id);
-  clearAuthCookies(res);
+  clearAuthCookies(req, res);
 
   return res.status(200).json({
     success: true,

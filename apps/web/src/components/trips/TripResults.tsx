@@ -120,7 +120,7 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
                 />
 
                 <div className="mt-5 md:mt-6">
-                    <TripSearchSection />
+                    <TripSearchSection initial={initial} />
                 </div>
 
                 <section className="mt-10 md:mt-12">

@@ -10,7 +10,7 @@ import {
   hashPassword,
   verifyPassword,
 } from "../../common/utils/password.js";
-import { trySendCancellationEmail } from "../bookings/booking-emails.service.js";
+import { cancelBookingImmediately } from "../bookings/cancellation.service.js";
 
 import type {
   updateProfileSchema,
@@ -63,13 +63,11 @@ export async function getMyBooking(userId: string, bookingCode: string) {
 }
 
 export async function requestBookingCancellation(userId: string, bookingId: string, reason?: string) {
-  const booking = await prisma.booking.findFirst({ where: { id: bookingId, userId }, include: { cancellation: true } });
-  if (!booking) throw new AppError("BOOKING_NOT_FOUND", "Booking not found", 404);
-  if (booking.status !== "CONFIRMED") throw new AppError("BOOKING_NOT_CANCELLABLE", "Only confirmed bookings can be cancelled", 409);
-  if (booking.cancellation) throw new AppError("CANCELLATION_ALREADY_REQUESTED", "A cancellation request already exists", 409);
-  const cancellation = await prisma.cancellation.create({ data: { bookingId, reason: reason?.trim() || null } });
-  await trySendCancellationEmail(bookingId);
-  return cancellation;
+  return cancelBookingImmediately({
+    bookingId,
+    userId,
+    ...(reason !== undefined ? { reason } : {}),
+  });
 }
 
 export async function updateProfile(

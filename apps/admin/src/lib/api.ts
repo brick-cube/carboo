@@ -7,10 +7,15 @@ const api = axios.create({
     withCredentials: true,
     headers: {
         "Content-Type": "application/json",
+        "X-Carboo-Client": "admin",
     },
 });
 
-const refreshClient = axios.create({ baseURL, withCredentials: true });
+const refreshClient = axios.create({
+    baseURL,
+    withCredentials: true,
+    headers: { "X-Carboo-Client": "admin" },
+});
 let refreshPromise: Promise<string> | null = null;
 
 function isAuthEndpoint(url?: string) {

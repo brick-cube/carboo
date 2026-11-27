@@ -24,16 +24,38 @@ export function emailServiceStatus() {
   };
 }
 
-export async function sendEmail(to: string, subject: string, html: string, text: string) {
+export async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  text: string,
+  options: { replyTo?: string; required?: boolean } = {}
+) {
   if (!transporter || !env.SMTP_FROM) {
     logger.warn({ subject }, "Email skipped because SMTP is not configured");
+    if (options.required) {
+      throw new AppError("SMTP_NOT_CONFIGURED", "Contact email is unavailable because SMTP is not configured.", 503);
+    }
     return false;
   }
   try {
-    await transporter.sendMail({ from: env.SMTP_FROM, to, subject, html, text });
+    const result = await transporter.sendMail({
+      from: env.SMTP_FROM,
+      to,
+      subject,
+      html,
+      text,
+      ...(options.replyTo ? { replyTo: options.replyTo } : {}),
+    });
+    if (options.required && !result.accepted?.length) {
+      throw new AppError("EMAIL_RECIPIENT_REJECTED", "The email server did not accept the recipient address.", 502);
+    }
     return true;
   } catch (error) {
     logger.error({ err: error, subject }, "Email delivery failed");
+    if (options.required) {
+      throw new AppError("CONTACT_EMAIL_FAILED", "We could not send your message. Please try again shortly.", 502);
+    }
     return false;
   }
 }
