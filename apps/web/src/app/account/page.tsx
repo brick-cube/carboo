@@ -24,6 +24,8 @@ type Booking = {
     currency: string;
     boardingStopName: string;
     droppingStopName: string;
+    boardingLocation?: string | null;
+    droppingLocation?: string | null;
     trip: {
         startsAt: string;
         timeZone: string;
@@ -385,12 +387,20 @@ export default function AccountPage() {
                                             </div>
                                             <p className="text-muted mt-2 text-xs">
                                                 {b.trip.route?.name ?? b.trip.vehicle.name} ·{" "}
-                                                {new Intl.DateTimeFormat("en-CA", {
+                                                {new Intl.DateTimeFormat("en-US", {
                                                     dateStyle: "medium",
                                                     timeStyle: "short",
+                                                    hour12: true,
                                                     timeZone: b.trip.timeZone,
                                                 }).format(new Date(b.trip.startsAt))}
                                             </p>
+                                            {(b.boardingLocation || b.droppingLocation) && (
+                                                <p className="text-muted mt-1 text-[11px]">
+                                                    {b.boardingLocation && `Pickup: ${b.boardingLocation}`}
+                                                    {b.boardingLocation && b.droppingLocation ? " · " : ""}
+                                                    {b.droppingLocation && `Drop-off: ${b.droppingLocation}`}
+                                                </p>
+                                            )}
                                             <div className="text-muted mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px]">
                                                 <span className="inline-flex items-center gap-1.5">
                                                     <Armchair size={13} className="text-primary" />{" "}
@@ -477,9 +487,10 @@ export default function AccountPage() {
                                 {cancelBooking.droppingStopName}
                             </p>
                             <p className="text-muted mt-1 text-[11px]">
-                                {new Intl.DateTimeFormat("en-CA", {
+                                {new Intl.DateTimeFormat("en-US", {
                                     dateStyle: "medium",
                                     timeStyle: "short",
+                                    hour12: true,
                                     timeZone: cancelBooking.trip.timeZone,
                                 }).format(new Date(cancelBooking.trip.startsAt))}{" "}
                                 · Seats{" "}

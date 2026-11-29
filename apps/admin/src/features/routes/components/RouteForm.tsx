@@ -18,13 +18,13 @@ export function RouteForm({ initialRoute, onSubmit, isSaving, submitLabel }: Pro
     const [stops, setStops] = useState<RouteStopInput[]>(
         initialRoute?.stops?.map((s) => ({
             name: s.name,
-            address: s.address,
             latitude: s.latitude,
             longitude: s.longitude,
             description: s.description ?? "",
+            pickupLocations: s.pickupLocations ?? [],
         })) ?? [
-            { name: "", address: "" },
-            { name: "", address: "" },
+            { name: "", pickupLocations: [] },
+            { name: "", pickupLocations: [] },
         ],
     );
     const [error, setError] = useState("");
@@ -35,10 +35,10 @@ export function RouteForm({ initialRoute, onSubmit, isSaving, submitLabel }: Pro
         setStops(
             initialRoute.stops.map((s) => ({
                 name: s.name,
-                address: s.address,
                 latitude: s.latitude,
                 longitude: s.longitude,
                 description: s.description ?? "",
+                pickupLocations: s.pickupLocations ?? [],
             })),
         );
     }, [initialRoute]);
@@ -47,8 +47,8 @@ export function RouteForm({ initialRoute, onSubmit, isSaving, submitLabel }: Pro
         setError("");
         if (!name.trim()) return setError("Enter a route name.");
         if (stops.length < 2) return setError("A route must have at least two stops.");
-        if (stops.some((s) => !s.name.trim() || !s.address.trim()))
-            return setError("Every stop needs a name and address.");
+        if (stops.some((s) => !s.name.trim()))
+            return setError("Every stop needs a name.");
         if (
             stops.some(
                 (s) => s.latitude != null && (Number(s.latitude) < -90 || Number(s.latitude) > 90),

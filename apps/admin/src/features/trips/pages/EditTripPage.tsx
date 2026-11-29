@@ -37,9 +37,9 @@ export default function EditTripPage() {
             (query.data.stops ?? []).map((stop, index) => ({
                 routeStopId: stop.routeStopId ?? null,
                 name: stop.name,
-                address: stop.address ?? null,
                 latitude: stop.latitude ?? null,
                 longitude: stop.longitude ?? null,
+                pickupLocations: stop.pickupLocations ?? [],
                 arrivalOffsetMinutes:
                     stop.arrivalOffsetMinutes ??
                     (stop.scheduledArrivalAt
@@ -212,7 +212,6 @@ export default function EditTripPage() {
                                 <div>
                                     <p className="text-xs text-slate-400">Stop {index + 1}</p>
                                     <p className="font-semibold text-slate-800">{stop.name}</p>
-                                    <p className="text-xs text-slate-500">{stop.address}</p>
                                 </div>
                                 <Field label="Arrival offset (min)">
                                     <input

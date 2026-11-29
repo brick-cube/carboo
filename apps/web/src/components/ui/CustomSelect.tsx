@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 
-interface CustomSelectProps {
+export interface CustomSelectProps {
     label: string;
     value: string;
     options: string[];
@@ -12,6 +12,7 @@ interface CustomSelectProps {
     placeholder?: string;
     disabled?: boolean;
     frontBgBlack?: boolean;
+    searchable?: boolean;
 }
 
 interface DropdownPosition {
@@ -21,15 +22,17 @@ interface DropdownPosition {
     maxHeight: number;
 }
 
-export function CustomSelect({
-    label,
-    value,
-    options,
-    onChange,
-    placeholder = "Select an option",
-    disabled = false,
-    frontBgBlack = false,
-}: CustomSelectProps) {
+export function CustomSelect(props: CustomSelectProps) {
+    const {
+        label,
+        value,
+        options,
+        onChange,
+        placeholder = "Select an option",
+        disabled = false,
+        frontBgBlack = false,
+        searchable = false,
+    } = props;
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [mounted, setMounted] = useState(false);
@@ -85,15 +88,15 @@ export function CustomSelect({
         window.addEventListener("scroll", handleScroll, true);
         window.addEventListener("resize", handleResize);
 
-        requestAnimationFrame(() => {
-            searchRef.current?.focus();
-        });
+        if (searchable) {
+            requestAnimationFrame(() => searchRef.current?.focus());
+        }
 
         return () => {
             window.removeEventListener("scroll", handleScroll, true);
             window.removeEventListener("resize", handleResize);
         };
-    }, [open, updatePosition]);
+    }, [open, searchable, updatePosition]);
 
     useEffect(() => {
         if (!open) return;
@@ -123,9 +126,9 @@ export function CustomSelect({
         };
     }, [open]);
 
-    const filteredOptions = options.filter((option) =>
-        option.toLowerCase().includes(search.trim().toLowerCase()),
-    );
+    const filteredOptions = searchable
+        ? options.filter((option) => option.toLowerCase().includes(search.trim().toLowerCase()))
+        : options;
 
     const selectOption = (option: string) => {
         onChange(option);
@@ -150,8 +153,7 @@ export function CustomSelect({
                     : "pointer-events-none invisible -translate-y-1 scale-[0.98] opacity-0"
             }`}
         >
-            {/* Search */}
-            <div className="border-border border-b p-2.5">
+            {searchable && <div className="border-border border-b p-2.5">
                 <div className="border-border bg-background focus-within:border-primary focus-within:ring-primary/10 flex h-10 items-center gap-2.5 rounded-lg border px-3 transition-colors focus-within:ring-2">
                     <Search size={15} className="text-muted shrink-0" />
 
@@ -178,7 +180,7 @@ export function CustomSelect({
                         </button>
                     )}
                 </div>
-            </div>
+            </div>}
 
             {/* Options */}
             <div
@@ -186,7 +188,7 @@ export function CustomSelect({
                 aria-label={label}
                 className="overflow-y-auto p-1.5"
                 style={{
-                    maxHeight: Math.max(100, (position?.maxHeight ?? 340) - 112),
+                    maxHeight: Math.max(100, (position?.maxHeight ?? 340) - (searchable ? 112 : 52)),
                 }}
             >
                 {filteredOptions.length > 0 ? (

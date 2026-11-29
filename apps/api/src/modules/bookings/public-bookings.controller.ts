@@ -8,9 +8,10 @@ import { getPublicBookingManage, requestGuestBookingCancellation } from "./publi
 const materializeSchema = z.object({ templateId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 const holdSchema = z.object({
   tripId: z.string().uuid(), seatIds: z.array(z.string().uuid()).min(1).max(8),
-  baggageOptionId: z.string().uuid().optional(),
+  baggageItems: z.array(z.object({ baggageOptionId: z.string().uuid(), quantity: z.number().int().min(1).max(50) })).max(20).optional(),
   fromStopIndex: z.number().int().min(0), toStopIndex: z.number().int().min(1),
   customerName: z.string().trim().min(2).max(100), customerEmail: z.string().trim().email().max(255), customerPhone: z.string().trim().max(25).optional(),
+  boardingLocation: z.string().trim().min(2).max(250).optional(), droppingLocation: z.string().trim().min(2).max(250).optional(),
 });
 const guestCancellationSchema = z.object({
   email: z.string().trim().email().max(255),
@@ -25,8 +26,7 @@ export const materializeTripController = asyncHandler(async (req: Request, res: 
 export const createSeatHoldController = asyncHandler(async (req: Request, res: Response) => {
   const input = holdSchema.parse(req.body);
   const userId = req.auth?.user.id;
-  const { baggageOptionId, ...holdInput } = input;
-  res.status(201).json({ success: true, data: await createGuestSeatHold({ ...holdInput, ...(baggageOptionId ? { baggageOptionId } : {}), ...(userId ? { userId } : {}) }) });
+  res.status(201).json({ success: true, data: await createGuestSeatHold({ ...input, ...(userId ? { userId } : {}) }) });
 });
 
 export const createCheckoutController = asyncHandler(async (req: Request, res: Response) => {

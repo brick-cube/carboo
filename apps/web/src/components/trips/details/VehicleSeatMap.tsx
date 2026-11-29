@@ -228,7 +228,7 @@ export default function VehicleSeatMap({
                 <div className="mx-auto w-full max-w-[360px]">
                     <div className="mb-3 flex flex-col items-center gap-1">
                         <span className="text-muted text-[9px] font-bold tracking-[0.2em] uppercase">
-                            Front of vehicle
+                            Front of vehicle - Sterling Style
                         </span>
                         <span className="text-primary text-sm">↑</span>
                     </div>
@@ -496,16 +496,12 @@ export default function VehicleSeatMap({
                             })}
                         </div>
                     </div>
-
-                    <p className="text-muted mt-5 text-center text-[9px]">
-                        Sterling-style vehicle · Front facing up
-                    </p>
                 </div>
 
                 {/* Legend */}
                 <div className="border-border mx-auto mt-5 flex max-w-[390px] flex-wrap justify-center gap-x-5 gap-y-3 border-t pt-4">
                     <span className="text-muted flex items-center gap-2 text-[10px]">
-                        <i className="border-border bg-surface size-3 rounded border" />
+                        <i className="border-border bg-foreground size-3 rounded border" />
                         Available
                     </span>
 
@@ -515,13 +511,13 @@ export default function VehicleSeatMap({
                     </span>
 
                     <span className="text-muted flex items-center gap-2 text-[10px]">
-                        <i className="bg-surface-light size-3 rounded opacity-50" />
+                        <i className="bg-surface-light border-foreground border size-3 rounded opacity-50" />
                         Unavailable
                     </span>
                 </div>
 
                 {/* Selected seats */}
-                {selectedSeats.length > 0 && (
+                {/* {selectedSeats.length > 0 && (
                     <div className="border-border bg-background mx-auto mt-4 max-w-[390px] rounded-xl border p-3">
                         <div className="mb-2 flex items-center justify-between gap-2">
                             <span className="text-muted text-[10px] font-bold tracking-wider uppercase">
@@ -549,7 +545,7 @@ export default function VehicleSeatMap({
                             ))}
                         </div>
                     </div>
-                )}
+                )} */}
             </div>
         </section>
     );

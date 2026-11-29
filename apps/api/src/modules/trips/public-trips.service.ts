@@ -31,7 +31,7 @@ const normalize = (value: string) => value.trim().toLocaleLowerCase("en-CA");
 export async function getPublicRoutes() {
   const routes = await prisma.route.findMany({
     where: { status: "ACTIVE" },
-    select: { id: true, name: true, description: true, stops: { orderBy: { stopIndex: "asc" }, select: { id: true, stopIndex: true, name: true, address: true } }, _count: { select: { trips: true, tripTemplates: true } } },
+    select: { id: true, name: true, description: true, stops: { orderBy: { stopIndex: "asc" }, select: { id: true, stopIndex: true, name: true, pickupLocations: true } }, _count: { select: { trips: true, tripTemplates: true } } },
     orderBy: { name: "asc" },
   });
   return routes.sort((a, b) => (b._count.trips + b._count.tripTemplates) - (a._count.trips + a._count.tripTemplates));

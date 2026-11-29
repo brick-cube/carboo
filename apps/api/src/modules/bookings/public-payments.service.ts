@@ -11,7 +11,7 @@ function stripeClient() {
 }
 
 export async function createStripeCheckout(bookingId: string) {
-  const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { seats: true, seatLock: true } });
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { seats: true, seatLock: true, baggageItems: true } });
   if (!booking || booking.status !== BookingStatus.PENDING_PAYMENT || !booking.seatLock || booking.seatLock.status !== SeatLockStatus.ACTIVE || booking.expiresAt! <= new Date()) {
     throw new AppError("BOOKING_EXPIRED", "The seat hold has expired. Please choose seats again.", 409);
   }
@@ -21,7 +21,11 @@ export async function createStripeCheckout(bookingId: string) {
   if (existingPayment?.checkoutUrl) return { checkoutUrl: existingPayment.checkoutUrl };
   const stripe = stripeClient();
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = booking.seats.map(seat => ({ quantity: 1, price_data: { currency: booking.currency.toLowerCase(), unit_amount: Math.round(Number(seat.lineTotal) * 100), product_data: { name: `Carboo seat ${seat.seatNumber}` } } }));
-  if (Number(booking.baggagePricePerPassenger) > 0 && Number(booking.baggageTotal) > 0) {
+  for (const item of booking.baggageItems) {
+    lineItems.push({ quantity: item.quantity, price_data: { currency: item.currency.toLowerCase(), unit_amount: Math.round(Number(item.pricePerItem) * 100), product_data: { name: `Additional baggage · ${Number(item.weightKg)} kg` } } });
+  }
+  // Keep a pending pre-upgrade hold payable if it still uses the old one-option fields.
+  if (!booking.baggageItems.length && Number(booking.baggagePricePerPassenger) > 0 && Number(booking.baggageTotal) > 0) {
     lineItems.push({ quantity: booking.seats.length, price_data: { currency: booking.currency.toLowerCase(), unit_amount: Math.round(Number(booking.baggagePricePerPassenger) * 100), product_data: { name: `Baggage allowance up to ${Number(booking.baggageWeightKg)} kg per passenger` } } });
   }
   const session = await stripe.checkout.sessions.create({

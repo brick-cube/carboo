@@ -64,9 +64,9 @@ export async function getRoutes() {
             id: string;
             stopIndex: number;
             name: string;
-            address?: string | null;
             latitude?: number | null;
             longitude?: number | null;
+            pickupLocations?: string[];
         }>;
     }>;
 }
@@ -81,9 +81,9 @@ export async function getRoute(id: string) {
             id: string;
             stopIndex: number;
             name: string;
-            address?: string | null;
             latitude?: number | null;
             longitude?: number | null;
+            pickupLocations?: string[];
         }>;
     };
 }

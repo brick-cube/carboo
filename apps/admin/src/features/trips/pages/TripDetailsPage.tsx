@@ -91,9 +91,11 @@ export default function TripDetailsPage() {
                                             <p className="font-semibold text-slate-800">
                                                 {stop.name}
                                             </p>
-                                            <p className="text-xs text-slate-400">
-                                                {stop.address ?? ""}
-                                            </p>
+                                            {stop.pickupLocations?.length ? (
+                                                <p className="mt-1 text-xs text-orange-700">
+                                                    Pickup locations: {stop.pickupLocations.join(" · ")}
+                                                </p>
+                                            ) : null}
                                             <p className="mt-1 text-xs text-slate-500">
                                                 Arrival:{" "}
                                                 {formatDateTime(

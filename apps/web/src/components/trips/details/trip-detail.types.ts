@@ -58,7 +58,7 @@ export type Trip = {
         } | null;
         seats: Seat[];
     };
-    stops: { stopIndex: number; name: string; address?: string | null }[];
+    stops: { stopIndex: number; name: string; pickupLocations: string[] }[];
     fares: {
         fromStopIndex: number;
         toStopIndex: number;

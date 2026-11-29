@@ -86,11 +86,18 @@ export function RouteDetailsPage() {
                                 </div>
                                 <div className="min-w-0 pt-1">
                                     <h3 className="font-semibold text-slate-900">{stop.name}</h3>
-                                    <p className="mt-1 text-sm text-slate-500">{stop.address}</p>
                                     {stop.description && (
                                         <p className="mt-1 text-xs text-slate-400">
                                             {stop.description}
                                         </p>
+                                    )}
+                                    {stop.pickupLocations?.length > 0 && (
+                                        <div className="mt-3 rounded-lg bg-orange-50/70 p-3">
+                                            <p className="text-[10px] font-bold tracking-wide text-orange-800 uppercase">Pickup locations</p>
+                                            <ul className="mt-1.5 space-y-1 text-xs text-slate-600">
+                                                {stop.pickupLocations.map((location) => <li key={location}>{location}</li>)}
+                                            </ul>
+                                        </div>
                                     )}
                                     {stop.latitude != null && stop.longitude != null && (
                                         <p className="mt-2 text-xs text-slate-400 tabular-nums">

@@ -50,9 +50,9 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
         initialTemplate?.stops?.map((s) => ({
             routeStopId: s.routeStopId,
             name: s.name,
-            address: s.address,
             latitude: s.latitude,
             longitude: s.longitude,
+            pickupLocations: s.pickupLocations ?? [],
             arrivalOffsetMinutes: s.arrivalOffsetMinutes,
             departureOffsetMinutes: s.departureOffsetMinutes,
         })) ?? [],
@@ -90,9 +90,9 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
             initialTemplate.stops.map((s) => ({
                 routeStopId: s.routeStopId,
                 name: s.name,
-                address: s.address,
                 latitude: s.latitude,
                 longitude: s.longitude,
+                pickupLocations: s.pickupLocations ?? [],
                 arrivalOffsetMinutes: s.arrivalOffsetMinutes,
                 departureOffsetMinutes: s.departureOffsetMinutes,
             })),
@@ -206,9 +206,9 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
                     return {
                         ...stop,
                         name: routeStop.name,
-                        address: routeStop.address,
                         latitude: routeStop.latitude,
                         longitude: routeStop.longitude,
+                        pickupLocations: routeStop.pickupLocations ?? [],
                     };
                 }),
                 fares,

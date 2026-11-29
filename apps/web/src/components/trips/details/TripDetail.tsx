@@ -11,13 +11,14 @@ import BookingSummary from "./BookingSummary";
 import type { BaggageOption, Hold, Seat, Trip, TripDetailProps } from "./trip-detail.types";
 import BaggageSelector from "./BaggageSelector";
 import CheckoutRedirectScreen from "./CheckoutRedirectScreen";
+import JourneyLocationSelector from "./JourneyLocationSelector";
 import { formatCad } from "@/lib/currency";
 
 export default function TripDetail({ id, from, to, passengers }: TripDetailProps) {
     const [trip, setTrip] = useState<Trip | null>(null),
         [selected, setSelected] = useState<string[]>([]);
     const [baggageOptions, setBaggageOptions] = useState<BaggageOption[]>([]);
-    const [selectedBaggageId, setSelectedBaggageId] = useState("");
+    const [baggageQuantities, setBaggageQuantities] = useState<Record<string, number>>({});
     const [baggageLoading, setBaggageLoading] = useState(true);
     const [baggageError, setBaggageError] = useState(false);
     const [passengerCount, setPassengerCount] = useState(
@@ -26,11 +27,23 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
     const [name, setName] = useState(""),
         [email, setEmail] = useState(""),
         [phone, setPhone] = useState("");
+    const [boardingLocation, setBoardingLocation] = useState("");
+    const [droppingLocation, setDroppingLocation] = useState("");
     const [hold, setHold] = useState<Hold | null>(null),
         [error, setError] = useState(""),
         [busy, setBusy] = useState(false);
     const fromIndex = Number(from),
         toIndex = Number(to);
+    const urlPassengerCount = Math.max(1, Math.min(8, Number(passengers) || 1));
+    useEffect(() => {
+        setPassengerCount(urlPassengerCount);
+        setSelected((current) => current.slice(0, urlPassengerCount));
+    }, [urlPassengerCount]);
+    useEffect(() => {
+        if (!error || !trip) return;
+        const timeout = window.setTimeout(() => setError(""), 10_000);
+        return () => window.clearTimeout(timeout);
+    }, [error, trip?.id]);
     useEffect(() => {
         let active = true;
         setTrip(null);
@@ -39,7 +52,12 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
         // colons literal here; Axios will encode percent signs in a pre-encoded ID again.
         api.get(`/public/trips/${id}`)
             .then((r) => {
-                if (active) setTrip(r.data.data);
+                if (active) {
+                    const loadedTrip = r.data.data as Trip;
+                    setTrip(loadedTrip);
+                    setBoardingLocation("");
+                    setDroppingLocation("");
+                }
             })
             .catch(() => {
                 if (active) setError("This ride is no longer available.");
@@ -50,11 +68,7 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
                 if (!active) return;
                 const options = (r.data?.data?.options ?? []) as BaggageOption[];
                 setBaggageOptions(options);
-                setSelectedBaggageId(
-                    options.find((option) => Number(option.price) === 0)?.id ??
-                        options[0]?.id ??
-                        "",
-                );
+                setBaggageQuantities({});
                 setBaggageError(false);
             })
             .catch(() => {
@@ -167,14 +181,24 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
     const availableSeats = displaySeats.filter(isAvailable);
     const selectedSeats = displaySeats.filter((s) => selected.includes(s.id));
     const total = selectedSeats.reduce((sum, s) => sum + fareFor(s), 0);
-    const selectedBaggage =
-        baggageOptions.find((option) => option.id === selectedBaggageId) ?? null;
-    const baggagePricePerPassenger = Number(selectedBaggage?.price ?? 0);
-    const baggageTotal = baggagePricePerPassenger * passengerCount;
+    const selectedBaggageItems = baggageOptions
+        .filter((option) => Number(option.price) > 0 && (baggageQuantities[option.id] ?? 0) > 0)
+        .map((option) => ({ option, quantity: baggageQuantities[option.id] ?? 0 }));
+    const baggageTotal = selectedBaggageItems.reduce(
+        (sum, item) => sum + Number(item.option.price) * item.quantity,
+        0,
+    );
     function changePassengerCount(n: number) {
         const next = Math.max(1, Math.min(n, availableSeats.length));
         setPassengerCount(next);
         setSelected((s) => s.slice(0, next));
+        const params = new URLSearchParams(window.location.search);
+        params.set("passengers", String(next));
+        window.history.replaceState(
+            null,
+            "",
+            `${window.location.pathname}?${params.toString()}${window.location.hash}`,
+        );
     }
     function toggleSeat(seat: Seat) {
         if (!isAvailable(seat) || hold) return;
@@ -198,8 +222,29 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
         e.preventDefault();
         setError("");
         if (!trip) return;
+        const normalizedName = name.trim().replace(/\s+/g, " ");
+        const normalizedEmail = email.trim().toLowerCase();
+        if (
+            normalizedName.length < 2 ||
+            normalizedName.length > 100 ||
+            !/\p{L}/u.test(normalizedName)
+        ) {
+            setError("Enter a valid passenger name using at least two characters.");
+            return;
+        }
+        if (
+            normalizedEmail.length > 255 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)
+        ) {
+            setError("Enter a valid email address for your booking confirmation.");
+            return;
+        }
         if (selected.length !== passengerCount) {
             setError(`Please select ${passengerCount} seats to continue.`);
+            return;
+        }
+        if (trip.stops[fromIndex]?.pickupLocations?.length && !boardingLocation) {
+            setError("Choose a pickup location before continuing.");
             return;
         }
         setBusy(true);
@@ -217,10 +262,15 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
                 seatIds: selected,
                 fromStopIndex: fromIndex,
                 toStopIndex: toIndex,
-                ...(selectedBaggageId ? { baggageOptionId: selectedBaggageId } : {}),
-                customerName: name,
-                customerEmail: email,
-                customerPhone: phone || undefined,
+                ...(boardingLocation ? { boardingLocation } : {}),
+                ...(droppingLocation ? { droppingLocation } : {}),
+                baggageItems: selectedBaggageItems.map(({ option, quantity }) => ({
+                    baggageOptionId: option.id,
+                    quantity,
+                })),
+                customerName: normalizedName,
+                customerEmail: normalizedEmail,
+                customerPhone: phone.trim() || undefined,
             });
             const createdHold = result.data.data as Hold;
             window.scrollTo({ top: 0, behavior: "auto" });
@@ -288,7 +338,7 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
             />
         );
     return (
-        <main className="mx-auto w-full max-w-7xl px-4 py-5 pb-12 sm:px-6 sm:py-7">
+        <main className={`mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-7 ${selected.length === passengerCount ? "pb-32 md:pb-12" : "pb-12"}`}>
             {!hold && (
                 <>
                     <Link
@@ -336,11 +386,23 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
                             />
                             <BaggageSelector
                                 options={baggageOptions}
-                                selectedId={selectedBaggageId}
+                                quantities={baggageQuantities}
+                                passengerCount={passengerCount}
                                 loading={baggageLoading}
                                 error={baggageError ? "Baggage options unavailable" : undefined}
                                 disabled={!!hold}
-                                onChange={setSelectedBaggageId}
+                                onQuantityChange={(id, quantity) =>
+                                    setBaggageQuantities((current) => ({ ...current, [id]: quantity }))
+                                }
+                            />
+                            <JourneyLocationSelector
+                                fromStop={{ ...trip.stops[fromIndex]!, pickupLocations: trip.stops[fromIndex]?.pickupLocations ?? [] }}
+                                toStop={{ ...trip.stops[toIndex]!, pickupLocations: trip.stops[toIndex]?.pickupLocations ?? [] }}
+                                boardingLocation={boardingLocation}
+                                droppingLocation={droppingLocation}
+                                disabled={!!hold}
+                                onBoardingChange={setBoardingLocation}
+                                onDroppingChange={setDroppingLocation}
                             />
                             <PassengerDetailsForm
                                 name={name}
@@ -362,10 +424,12 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
                         trip={trip}
                         fromIndex={fromIndex}
                         toIndex={toIndex}
+                        boardingLocation={boardingLocation}
+                        droppingLocation={droppingLocation}
                         passengerCount={passengerCount}
                         selectedSeats={selectedSeats}
                         total={total}
-                        baggageOption={selectedBaggage}
+                        baggageItems={selectedBaggageItems}
                         baggageTotal={baggageTotal}
                         hold={hold}
                         busy={busy}

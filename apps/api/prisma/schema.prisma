@@ -400,10 +400,9 @@ model RouteStop {
   stopIndex Int
 
   name    String
-  address String?
-
   latitude  Float?
   longitude Float?
+  pickupLocations String[] @default([])
 
   description String?
 
@@ -487,9 +486,9 @@ model TripTemplateStop {
 
   // Stop details are copied into the template.
   name      String
-  address   String?
   latitude  Float?
   longitude Float?
+  pickupLocations String[] @default([])
 
   // Minutes relative to the trip's departure time.
   arrivalOffsetMinutes   Int?
@@ -594,9 +593,9 @@ model TripStop {
 
   // Snapshot of stop details.
   name      String
-  address   String?
   latitude  Float?
   longitude Float?
+  pickupLocations String[] @default([])
 
   scheduledArrivalAt   DateTime? @db.Timestamptz(6)
   scheduledDepartureAt DateTime? @db.Timestamptz(6)
@@ -727,6 +726,7 @@ model BaggageOption {
   sortOrder Int    @default(0)
 
   bookings Booking[]
+  bookingItems BookingBaggageItem[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -751,6 +751,8 @@ model Booking {
   // Snapshot of the selected journey's stop names.
   boardingStopName String
   droppingStopName String
+  boardingLocation String?
+  droppingLocation String?
 
   // Guest/customer contact details.
   customerName  String
@@ -783,6 +785,8 @@ model Booking {
 
   baggageOption BaggageOption? @relation(fields: [baggageOptionId], references: [id], onDelete: SetNull)
 
+  baggageItems BookingBaggageItem[]
+
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   seats BookingSeat[]
@@ -802,6 +806,28 @@ model Booking {
   @@index([status, expiresAt])
   @@index([baggageOptionId])
   @@map("bookings")
+}
+
+// Baggage add-ons are selected by quantity per booking. The snapshots keep
+// the booked weight and price stable if an admin later edits an option.
+model BookingBaggageItem {
+  id              String  @id @default(uuid()) @db.Uuid
+  bookingId       String  @db.Uuid
+  baggageOptionId String? @db.Uuid
+  weightKg        Decimal @db.Decimal(5, 2)
+  pricePerItem    Decimal @db.Decimal(10, 2)
+  quantity        Int
+  lineTotal       Decimal @db.Decimal(10, 2)
+  currency        String  @default("CAD") @db.VarChar(3)
+
+  booking       Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  baggageOption BaggageOption? @relation(fields: [baggageOptionId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([bookingId, baggageOptionId])
+  @@index([bookingId])
+  @@map("booking_baggage_items")
 }
 
 model BookingSeat {

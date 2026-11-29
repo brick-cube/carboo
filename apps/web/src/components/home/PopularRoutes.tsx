@@ -100,9 +100,10 @@ export function PopularRoutes() {
 
     const formatTime = (sample: Sample) => {
         try {
-            return new Intl.DateTimeFormat("en-CA", {
+            return new Intl.DateTimeFormat("en-US", {
                 hour: "numeric",
                 minute: "2-digit",
+                hour12: true,
                 timeZone: sample.timeZone,
             }).format(new Date(sample.startsAt));
         } catch {

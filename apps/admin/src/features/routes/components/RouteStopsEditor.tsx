@@ -3,7 +3,7 @@ import type { RouteStopInput } from "../types/route.types";
 
 type Props = { stops: RouteStopInput[]; onChange: (stops: RouteStopInput[]) => void };
 
-const emptyStop = (): RouteStopInput => ({ name: "", address: "", description: "" });
+const emptyStop = (): RouteStopInput => ({ name: "", description: "", pickupLocations: [] });
 
 export function RouteStopsEditor({ stops, onChange }: Props) {
     const update = (index: number, patch: Partial<RouteStopInput>) =>
@@ -82,14 +82,6 @@ export function RouteStopsEditor({ stops, onChange }: Props) {
                                     className={inputClass}
                                 />
                             </Field>
-                            <Field label="Address *">
-                                <input
-                                    value={stop.address}
-                                    onChange={(e) => update(index, { address: e.target.value })}
-                                    placeholder="Street, city, province, postal code"
-                                    className={inputClass}
-                                />
-                            </Field>
                             <Field label="Latitude">
                                 <input
                                     type="number"
@@ -135,6 +127,47 @@ export function RouteStopsEditor({ stops, onChange }: Props) {
                                         className={inputClass}
                                     />
                                 </Field>
+                            </div>
+                            <div className="md:col-span-2">
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p className="text-xs font-semibold text-slate-700">Pickup locations</p>
+                                        <p className="mt-1 text-[11px] text-slate-500">Add recognizable meeting points in this city, such as an airport or bus terminal.</p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => update(index, { pickupLocations: [...(stop.pickupLocations ?? []), ""] })}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-orange-300 hover:text-orange-700"
+                                    >
+                                        <Plus size={14} /> Add location
+                                    </button>
+                                </div>
+                                {(stop.pickupLocations ?? []).length > 0 && (
+                                    <div className="space-y-2">
+                                        {stop.pickupLocations.map((location, locationIndex) => (
+                                            <div key={locationIndex} className="flex items-center gap-2">
+                                                <input
+                                                    value={location}
+                                                    onChange={(event) => {
+                                                        const pickupLocations = [...(stop.pickupLocations ?? [])];
+                                                        pickupLocations[locationIndex] = event.target.value;
+                                                        update(index, { pickupLocations });
+                                                    }}
+                                                    placeholder="e.g. Toronto Pearson Airport — Terminal 1"
+                                                    className={inputClass}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    title="Remove pickup location"
+                                                    onClick={() => update(index, { pickupLocations: (stop.pickupLocations ?? []).filter((_, i) => i !== locationIndex) })}
+                                                    className="rounded-md p-2 text-rose-500 hover:bg-rose-50"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

@@ -16,6 +16,7 @@ export function TemplateStopsEditor({ route, stops, onChange }: Props) {
                 .sort((a, b) => a.stopIndex - b.stopIndex)
                 .map((stop, index) => ({
                     routeStopId: stop.id,
+                    pickupLocations: stop.pickupLocations ?? [],
                     arrivalOffsetMinutes:
                         index === 0 ? 0 : (stops[index]?.arrivalOffsetMinutes ?? index * 60),
                     departureOffsetMinutes:
@@ -44,6 +45,7 @@ export function TemplateStopsEditor({ route, stops, onChange }: Props) {
             {ordered.map((stop, index) => {
                 const value = stops.find((s) => s.routeStopId === stop.id) ?? {
                     routeStopId: stop.id,
+                    pickupLocations: stop.pickupLocations ?? [],
                     arrivalOffsetMinutes: index * 60,
                     departureOffsetMinutes: index * 60,
                 };
@@ -65,7 +67,11 @@ export function TemplateStopsEditor({ route, stops, onChange }: Props) {
                                 <p className="truncate text-sm font-semibold text-slate-800">
                                     {stop.name}
                                 </p>
-                                <p className="truncate text-xs text-slate-500">{stop.address}</p>
+                                {stop.pickupLocations?.length > 0 && (
+                                    <p className="mt-1 line-clamp-2 text-[10px] text-orange-700">
+                                        Pickup options: {stop.pickupLocations.join(" · ")}
+                                    </p>
+                                )}
                             </div>
                             <MapPin size={15} className="ml-auto shrink-0 text-slate-300" />
                         </div>

@@ -28,9 +28,10 @@ export default function CheckoutRedirectScreen({ hold, timeZone, busy, error, on
         .padStart(2, "0");
     const secs = (remaining % 60).toString().padStart(2, "0");
     const expired = remaining === 0;
-    const expiryTime = new Intl.DateTimeFormat("en-CA", {
+    const expiryTime = new Intl.DateTimeFormat("en-US", {
         hour: "numeric",
         minute: "2-digit",
+        hour12: true,
         timeZone,
     }).format(new Date(hold.expiresAt));
 

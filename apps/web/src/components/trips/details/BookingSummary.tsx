@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, LockKeyhole, ShieldCheck, Timer, AlertCircle } from "lucide-react";
+import { ArrowRight, CalendarDays, LockKeyhole, ShieldCheck, Timer, AlertCircle } from "lucide-react";
 
 import type { BaggageOption, Hold, Seat, Trip } from "./trip-detail.types";
 
@@ -13,10 +13,12 @@ type Props = {
     trip: Trip;
     fromIndex: number;
     toIndex: number;
+    boardingLocation: string;
+    droppingLocation: string;
     passengerCount: number;
     selectedSeats: Seat[];
     total: number;
-    baggageOption: BaggageOption | null;
+    baggageItems: { option: BaggageOption; quantity: number }[];
     baggageTotal: number;
     hold: Hold | null;
     busy: boolean;
@@ -28,10 +30,12 @@ export default function BookingSummary({
     trip,
     fromIndex,
     toIndex,
+    boardingLocation,
+    droppingLocation,
     passengerCount,
     selectedSeats,
     total,
-    baggageOption,
+    baggageItems,
     baggageTotal,
     hold,
     busy,
@@ -52,21 +56,23 @@ export default function BookingSummary({
           }).format(new Date(trip.startsAt))
         : (trip.date ?? "");
 
-    const start = trip.startsAt
-        ? new Intl.DateTimeFormat("en-CA", {
-              hour: "numeric",
-              minute: "2-digit",
-              timeZone: trip.timeZone,
-          }).format(new Date(trip.startsAt))
-        : (trip.departureTime ?? "");
-
-    const end = trip.endsAt
-        ? new Intl.DateTimeFormat("en-CA", {
-              hour: "numeric",
-              minute: "2-digit",
-              timeZone: trip.timeZone,
-          }).format(new Date(trip.endsAt))
-        : (trip.arrivalTime ?? "");
+    const formatTripTime = (timestamp?: string, clock?: string) => {
+        const clockMatch = !timestamp && clock ? /^(\d{1,2}):(\d{2})$/.exec(clock) : null;
+        const value = timestamp
+            ? new Date(timestamp)
+            : clockMatch
+              ? new Date(Date.UTC(2000, 0, 1, Number(clockMatch[1]), Number(clockMatch[2])))
+              : null;
+        if (!value) return clock ?? "";
+        return new Intl.DateTimeFormat("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+            timeZone: timestamp ? trip.timeZone : "UTC",
+        }).format(value);
+    };
+    const start = formatTripTime(trip.startsAt, trip.departureTime);
+    const end = formatTripTime(trip.endsAt, trip.arrivalTime);
 
     /*
      * Countdown timer
@@ -115,6 +121,7 @@ export default function BookingSummary({
 
     const isExpiringSoon = remainingSeconds > 0 && remainingSeconds <= 60;
     const isExpired = !!hold && remainingSeconds <= 0;
+    const seatsReady = passengerCount > 0 && selectedSeats.length === passengerCount;
 
     return (
         <aside className="space-y-3 lg:sticky lg:top-20">
@@ -134,16 +141,21 @@ export default function BookingSummary({
                     {/* Journey */}
                     <div>
                         <p className="text-muted text-[12px]">Your journey</p>
-
-                        <p className="text-foreground mt-1 truncate text-sm font-semibold">
-                            {trip.stops[fromIndex]?.name}
-                        </p>
-
-                        <div className="border-primary my-1.5 ml-1 h-4 border-l border-dashed" />
-
-                        <p className="text-foreground truncate text-sm font-semibold">
-                            {trip.stops[toIndex]?.name}
-                        </p>
+                        <div className="mt-1 flex min-w-0 items-center gap-2">
+                            <div className="min-w-0 flex-1">
+                                <p className="text-foreground truncate text-sm font-semibold">
+                                    {trip.stops[fromIndex]?.name}
+                                </p>
+                                {boardingLocation && <p className="text-muted truncate text-[10px]">{boardingLocation}</p>}
+                            </div>
+                            <ArrowRight size={15} className="text-primary shrink-0" aria-hidden="true" />
+                            <div className="min-w-0 flex-1 text-right">
+                                <p className="text-foreground truncate text-sm font-semibold">
+                                    {trip.stops[toIndex]?.name}
+                                </p>
+                                {droppingLocation && <p className="text-muted truncate text-[10px]">{droppingLocation}</p>}
+                            </div>
+                        </div>
                     </div>
 
                     {/* Date and time */}
@@ -174,18 +186,16 @@ export default function BookingSummary({
                     </div>
 
                     {/* Baggage */}
-                    {baggageOption && (
-                        <div className="flex items-start justify-between gap-3 text-sm">
-                            <span className="text-muted">
-                                Baggage · up to {Number(baggageOption.weightKg)} kg ×{" "}
-                                {passengerCount}
-                            </span>
-
-                            <b className="text-foreground shrink-0">
-                                {baggageTotal ? money(baggageTotal) : "Included"}
-                            </b>
+                    <div className="flex items-start justify-between gap-3 text-sm">
+                        <span className="text-muted">Included baggage · 10 kg × {passengerCount}</span>
+                        <b className="text-foreground shrink-0">Included</b>
+                    </div>
+                    {baggageItems.map(({ option, quantity }) => (
+                        <div key={option.id} className="flex items-start justify-between gap-3 text-sm">
+                            <span className="text-muted">Additional {Number(option.weightKg)} kg × {quantity}</span>
+                            <b className="text-foreground shrink-0">{money(Number(option.price) * quantity)}</b>
                         </div>
-                    )}
+                    ))}
 
                     {/* Individual seat fares */}
                     {selectedSeats.length > 0 && (
@@ -250,7 +260,7 @@ export default function BookingSummary({
                             type="submit"
                             form="trip-booking-form"
                             disabled={busy || selectedSeats.length !== passengerCount}
-                            className="bg-primary text-background hover:bg-primary-hover flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                            className={`bg-primary text-background hover:bg-primary-hover min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${seatsReady ? "hidden md:flex" : "flex"}`}
                         >
                             {busy ? "Reserving your seats..." : "Reserve seats & continue"}
 
@@ -367,6 +377,35 @@ export default function BookingSummary({
                     )}
                 </div>
             </section>
+            {!hold && seatsReady && (
+                <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-8px_24px_rgba(0,0,0,0.28)] md:hidden">
+                    <div className="mx-auto max-w-xl">
+                        {error && (
+                            <div role="alert" className="mb-2 flex items-start gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-[11px] leading-snug text-red-400">
+                                <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+                        <div className="mb-2 flex items-center justify-between">
+                            <span className="text-muted text-[11px]">Total fare · {passengerCount} {passengerCount === 1 ? "seat" : "seats"}</span>
+                            <b className="text-foreground text-sm">{money(total + baggageTotal)}</b>
+                        </div>
+                        <button
+                            type="submit"
+                            form="trip-booking-form"
+                            disabled={busy}
+                            className="bg-primary text-background hover:bg-primary-hover flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {busy ? "Reserving your seats..." : "Reserve seats & continue"}
+                            <LockKeyhole size={16} />
+                        </button>
+                        <p className="text-muted mt-2 flex items-center justify-center gap-1.5 text-[10px] leading-relaxed">
+                            <ShieldCheck size={13} className="text-primary shrink-0" />
+                            Secure checkout powered by Stripe. Seats are held for 5 minutes after reservation.
+                        </p>
+                    </div>
+                </div>
+            )}
         </aside>
     );
 }

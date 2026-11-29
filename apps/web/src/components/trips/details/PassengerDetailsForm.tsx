@@ -50,15 +50,14 @@ export default function PassengerDetailsForm({
                         </span>
                     </div>
 
-                    <p className="text-muted mt-1 text-[11px] leading-relaxed">
-                        Enter your contact information for booking confirmation and important trip
-                        updates.
+                    <p className="text-muted mt-1 text-[12px] leading-relaxed">
+                        Enter your contact information for trip updates.
                     </p>
                 </div>
             </div>
 
             {/* Form */}
-            <form id="trip-booking-form" onSubmit={onSubmit} className="p-4 sm:p-5">
+            <form id="trip-booking-form" noValidate onSubmit={onSubmit} className="p-4 sm:p-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                     {/* Full name */}
                     <label className="block min-w-0 sm:col-span-2">
@@ -75,6 +74,7 @@ export default function PassengerDetailsForm({
                             <input
                                 required
                                 minLength={2}
+                                maxLength={100}
                                 value={name}
                                 onChange={(e) => onNameChange(e.target.value)}
                                 autoComplete="name"
@@ -100,6 +100,7 @@ export default function PassengerDetailsForm({
                             <input
                                 required
                                 type="email"
+                                maxLength={255}
                                 value={email}
                                 onChange={(e) => onEmailChange(e.target.value)}
                                 autoComplete="email"
@@ -141,9 +142,8 @@ export default function PassengerDetailsForm({
                 <div className="border-border mt-5 flex items-start gap-2.5 border-t pt-4">
                     <ShieldCheck size={15} className="text-primary mt-0.5 shrink-0" />
 
-                    <p className="text-muted text-[10px] leading-relaxed">
-                        Your contact details are used to manage your booking and send essential
-                        journey updates.
+                    <p className="text-muted text-[12px] leading-relaxed">
+                        Your contact details are used to manage your booking.
                     </p>
                 </div>
             </form>

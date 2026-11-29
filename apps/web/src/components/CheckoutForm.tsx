@@ -79,9 +79,10 @@ export function CheckoutForm({ params }: { params: Record<string, string | undef
                     </h1>
                     <p style={{ color: "#607673", lineHeight: 1.7 }}>
                         Booking reference <b>{hold.bookingCode}</b>. Your seats are held until{" "}
-                        {new Intl.DateTimeFormat("en-CA", {
+                        {new Intl.DateTimeFormat("en-US", {
                             hour: "numeric",
                             minute: "2-digit",
+                            hour12: true,
                             timeZone: "America/Toronto",
                         }).format(new Date(hold.expiresAt))}{" "}
                         Eastern time.

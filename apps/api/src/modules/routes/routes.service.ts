@@ -46,10 +46,10 @@ export async function createRoute(
                 create: input.stops.map((stop, index) => ({
                     stopIndex: index,
                     name: stop.name,
-                    address: stop.address ?? null,
                     latitude: stop.latitude ?? null,
                     longitude: stop.longitude ?? null,
                     description: stop.description ?? null,
+                    pickupLocations: stop.pickupLocations ?? [],
                 })),
             },
         },
@@ -150,6 +150,7 @@ export async function updateRoute(
         const existing = await tx.route.findUnique({
             where: { id },
             include: {
+                stops: { orderBy: { stopIndex: "asc" } },
                 _count: {
                     select: {
                         trips: true,
@@ -167,18 +168,23 @@ export async function updateRoute(
             );
         }
 
-        if (
-            input.stops !== undefined &&
-            (
-                existing._count.trips > 0 ||
-                existing._count.tripTemplates > 0
-            )
-        ) {
-            throw new AppError(
-                "ROUTE_STOPS_IN_USE",
-                "Route stops cannot be replaced after trips or recurring templates have been created. Create a new route instead.",
-                409
-            );
+        const routeInUse = existing._count.trips > 0 || existing._count.tripTemplates > 0;
+        if (input.stops !== undefined && routeInUse) {
+            const sameStructure = input.stops.length === existing.stops.length &&
+                input.stops.every((stop, index) => {
+                    const current = existing.stops[index];
+                    return current && stop.name === current.name &&
+                        (stop.latitude ?? null) === current.latitude &&
+                        (stop.longitude ?? null) === current.longitude &&
+                        (stop.description ?? null) === current.description;
+                });
+            if (!sameStructure) {
+                throw new AppError(
+                    "ROUTE_STOPS_IN_USE",
+                    "Stop order and city details cannot change after trips or templates use this route. Pickup locations can still be edited.",
+                    409
+                );
+            }
         }
 
         await tx.route.update({
@@ -195,21 +201,32 @@ export async function updateRoute(
         });
 
         if (input.stops !== undefined) {
-            await tx.routeStop.deleteMany({
-                where: { routeId: id },
-            });
-
-            await tx.routeStop.createMany({
-                data: input.stops.map((stop, index) => ({
-                    routeId: id,
-                    stopIndex: index,
-                    name: stop.name,
-                    address: stop.address ?? null,
-                    latitude: stop.latitude ?? null,
-                    longitude: stop.longitude ?? null,
-                    description: stop.description ?? null,
-                })),
-            });
+            if (routeInUse) {
+                await Promise.all(input.stops.map((stop, index) => {
+                    const current = existing.stops[index]!;
+                    const pickupLocations = stop.pickupLocations ?? current.pickupLocations;
+                    return Promise.all([
+                        tx.routeStop.update({ where: { id: current.id }, data: { pickupLocations } }),
+                        tx.tripTemplateStop.updateMany({
+                            where: { routeStopId: current.id },
+                            data: { pickupLocations },
+                        }),
+                    ]);
+                }));
+            } else {
+                await tx.routeStop.deleteMany({ where: { routeId: id } });
+                await tx.routeStop.createMany({
+                    data: input.stops.map((stop, index) => ({
+                        routeId: id,
+                        stopIndex: index,
+                        name: stop.name,
+                        latitude: stop.latitude ?? null,
+                        longitude: stop.longitude ?? null,
+                        description: stop.description ?? null,
+                        pickupLocations: stop.pickupLocations ?? [],
+                    })),
+                });
+            }
         }
 
         return tx.route.findUniqueOrThrow({

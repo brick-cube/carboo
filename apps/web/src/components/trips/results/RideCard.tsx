@@ -10,9 +10,10 @@ export function RideCard({ ride, passengers }: { ride: Ride; passengers: number 
     );
 
     const formatTime = (value: string) =>
-        new Intl.DateTimeFormat("en-CA", {
+        new Intl.DateTimeFormat("en-US", {
             hour: "numeric",
             minute: "2-digit",
+            hour12: true,
             timeZone: ride.timeZone,
         }).format(new Date(value));
 

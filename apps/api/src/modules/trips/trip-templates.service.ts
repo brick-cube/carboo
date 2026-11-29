@@ -280,9 +280,9 @@ function mapTemplateStops(stops: CreateTripTemplateInput["stops"]) {
     stopIndex: index,
     routeStopId: stop.routeStopId ?? null,
     name: stop.name,
-    address: stop.address ?? null,
     latitude: stop.latitude ?? null,
     longitude: stop.longitude ?? null,
+    pickupLocations: stop.pickupLocations ?? [],
     arrivalOffsetMinutes: stop.arrivalOffsetMinutes ?? null,
     departureOffsetMinutes: stop.departureOffsetMinutes ?? null,
   }));
@@ -426,9 +426,9 @@ export async function updateTripTemplate(
   const mergedStops = input.stops ?? existing.stops.map((stop) => ({
     routeStopId: stop.routeStopId,
     name: stop.name,
-    address: stop.address,
     latitude: stop.latitude,
     longitude: stop.longitude,
+    pickupLocations: stop.pickupLocations ?? [],
     arrivalOffsetMinutes: stop.arrivalOffsetMinutes,
     departureOffsetMinutes: stop.departureOffsetMinutes,
   }));
@@ -643,9 +643,9 @@ export async function generateTripsFromTemplate(
           stops: template.stops.map((stop) => ({
             routeStopId: stop.routeStopId,
             name: stop.name,
-            address: stop.address,
             latitude: stop.latitude,
             longitude: stop.longitude,
+            pickupLocations: stop.pickupLocations ?? [],
             arrivalOffsetMinutes: stop.arrivalOffsetMinutes,
             departureOffsetMinutes: stop.departureOffsetMinutes,
           })),

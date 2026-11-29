@@ -5,7 +5,6 @@ export interface TripStop {
     id?: string;
     stopIndex: number;
     name: string;
-    address?: string | null;
     scheduledArrivalAt?: string | null;
     scheduledDepartureAt?: string | null;
     arrivalOffsetMinutes?: number | null;
@@ -13,6 +12,7 @@ export interface TripStop {
     routeStopId?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    pickupLocations?: string[];
 }
 
 export interface TripFare {
@@ -68,9 +68,9 @@ export interface CreateTripPayload {
     stops: Array<{
         routeStopId?: string | null;
         name: string;
-        address?: string | null;
         latitude?: number | null;
         longitude?: number | null;
+        pickupLocations: string[];
         arrivalOffsetMinutes: number;
         departureOffsetMinutes: number;
     }>;
@@ -89,9 +89,9 @@ export interface UpdateTripDetailsPayload {
     stops: Array<{
         routeStopId?: string | null;
         name: string;
-        address?: string | null;
         latitude?: number | null;
         longitude?: number | null;
+        pickupLocations: string[];
         arrivalOffsetMinutes: number;
         departureOffsetMinutes: number;
     }>;

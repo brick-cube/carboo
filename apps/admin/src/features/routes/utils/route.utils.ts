@@ -8,7 +8,6 @@ export function normalizeStop(stop: RouteStopInput): RouteStopInput {
     const lng = stop.longitude;
     return {
         name: stop.name.trim(),
-        address: stop.address.trim(),
         ...(lat !== undefined && lat !== null && Number.isFinite(Number(lat))
             ? { latitude: Number(lat) }
             : {}),
@@ -16,5 +15,6 @@ export function normalizeStop(stop: RouteStopInput): RouteStopInput {
             ? { longitude: Number(lng) }
             : {}),
         ...(stop.description?.trim() ? { description: stop.description.trim() } : {}),
+        pickupLocations: (stop.pickupLocations ?? []).map((location) => location.trim()).filter(Boolean),
     };
 }

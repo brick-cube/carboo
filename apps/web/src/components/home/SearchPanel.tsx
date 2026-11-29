@@ -177,12 +177,12 @@ export function SearchPanel({
             onSubmit={submit}
             className={`grid items-end ${
                 compact
-                    ? "grid-cols-1 gap-4"
-                    : "grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.1fr_1.1fr_1fr_0.85fr_auto] lg:gap-0"
+                    ? "grid-cols-1 min-[360px]:grid-cols-2 gap-3"
+                    : "grid-cols-1 min-[360px]:grid-cols-2 gap-3 lg:grid-cols-[1.1fr_1.1fr_1fr_0.85fr_auto] lg:gap-0"
             }`}
         >
             {/* Departure */}
-            <div className="min-w-0 lg:pr-4">
+            <div className="min-w-[145px] lg:pr-4">
                 <CustomSelect
                     label="Leaving from"
                     value={from}
@@ -191,11 +191,12 @@ export function SearchPanel({
                     placeholder="Select departure city"
                     disabled={origins.length === 0}
                     frontBgBlack={bgColorBlack}
+                    searchable
                 />
             </div>
 
             {/* Destination */}
-            <div className="min-w-0 lg:border-l lg:border-gray-300 lg:px-4">
+            <div className="min-w-[145px] lg:border-l lg:border-gray-300 lg:px-4">
                 <CustomSelect
                     label="Going to"
                     value={to}
@@ -204,11 +205,12 @@ export function SearchPanel({
                     placeholder={from ? "Select destination" : "Select departure first"}
                     disabled={!from || destinations.length === 0}
                     frontBgBlack={bgColorBlack}
+                    searchable
                 />
             </div>
 
             {/* Travel date */}
-            <label className="block min-w-0 lg:border-l lg:border-gray-300 lg:px-4">
+            <label className="block min-w-[145px] lg:border-l lg:border-gray-300 lg:px-4">
                 <span className={labelClass}>Travel date</span>
 
                 <input
@@ -222,7 +224,7 @@ export function SearchPanel({
             </label>
 
             {/* Passengers */}
-            <div className="min-w-0 lg:border-l lg:border-gray-300 lg:px-4">
+            <div className="min-w-[145px] lg:border-l lg:border-gray-300 lg:px-4">
                 <CustomSelect
                     label="Passengers"
                     value={selectedPassengerLabel}
@@ -239,8 +241,8 @@ export function SearchPanel({
 
             {/* Search button */}
             <div
-                className={`lg:border-l lg:border-gray-300 lg:pl-4 ${
-                    compact ? "" : "sm:col-span-2 lg:col-span-1"
+                className={`col-span-full lg:border-l lg:border-gray-300 lg:pl-4 ${
+                    compact ? "" : "lg:col-span-1"
                 }`}
             >
                 <button

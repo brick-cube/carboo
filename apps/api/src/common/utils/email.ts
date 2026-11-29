@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { env } from "../../config/env.js";
 import { logger } from "../middleware/request-logger.js";
 import { AppError } from "../errors/app-error.js";
+import { renderEmailLayout } from "./email-template.js";
 
 const ready = Boolean(env.SMTP_HOST && env.SMTP_FROM);
 const transporter = ready
@@ -69,7 +70,10 @@ export async function sendTestEmail(to: string) {
       from: env.SMTP_FROM,
       to,
       subject: "Carboo email settings test",
-      html: "<p>Your Carboo SMTP settings are working.</p>",
+      html: renderEmailLayout("Your email is connected", "<p style=\"margin:0\">Your Carboo SMTP settings are working. This is a test message from your admin email settings.</p>", {
+        eyebrow: "CARBOO · SETTINGS",
+        footer: "This was a test email sent from the Carboo admin settings page.",
+      }),
       text: "Your Carboo SMTP settings are working.",
     });
     logger.info({ messageId: result.messageId, accepted: result.accepted?.length ?? 0, rejected: result.rejected?.length ?? 0 }, "SMTP test email sent");

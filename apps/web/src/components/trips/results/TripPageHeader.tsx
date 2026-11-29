@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, CalendarDays, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Users } from "lucide-react";
 
 export function TripPageHeader({
     from,
@@ -53,10 +52,14 @@ export function TripPageHeader({
                         <Users size={13} />
                         {passengers} {passengers === 1 ? "traveller" : "travellers"}
                     </span>
+                    <span className="text-muted inline-flex items-center gap-1.5 whitespace-nowrap md:hidden">
+                        <span className="text-primary font-bold tabular-nums">{String(resultCount).padStart(2, "0")}</span>
+                        {resultCount === 1 ? "departure" : "departures"} available
+                    </span>
                 </div>
             </div>
 
-            <div className="border-border bg-surface flex w-fit items-center gap-3 rounded-lg border px-4 py-3">
+            <div className="border-border bg-surface hidden w-fit items-center gap-3 rounded-lg border px-4 py-3 md:flex">
                 <span className="text-primary text-2xl font-bold tracking-tight tabular-nums">
                     {String(resultCount).padStart(2, "0")}
                 </span>

@@ -34,6 +34,8 @@ export async function getPublicBookingManage(bookingCode: string) {
     customerPhone: maskPhone(booking.customerPhone),
     boardingStopName: booking.boardingStopName,
     droppingStopName: booking.droppingStopName,
+    boardingLocation: booking.boardingLocation,
+    droppingLocation: booking.droppingLocation,
     totalAmount: booking.totalAmount,
     currency: booking.currency,
     trip: {

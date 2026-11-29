@@ -2,10 +2,10 @@ export type RouteStatus = "ACTIVE" | "INACTIVE";
 
 export interface RouteStopInput {
     name: string;
-    address: string;
     latitude?: number | null;
     longitude?: number | null;
     description?: string;
+    pickupLocations: string[];
 }
 
 export interface RouteStop extends RouteStopInput {

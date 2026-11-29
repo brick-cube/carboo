@@ -2,9 +2,10 @@ import { Check, LockKeyhole } from "lucide-react";
 import type { Hold } from "./trip-detail.types";
 type Props = { hold: Hold; timeZone: string; busy: boolean; error?: string; onPay: () => void };
 export default function BookingConfirmation({ hold, timeZone, busy, error, onPay }: Props) {
-    const expiry = new Intl.DateTimeFormat("en-CA", {
+    const expiry = new Intl.DateTimeFormat("en-US", {
         hour: "numeric",
         minute: "2-digit",
+        hour12: true,
         timeZone,
     }).format(new Date(hold.expiresAt));
     return (

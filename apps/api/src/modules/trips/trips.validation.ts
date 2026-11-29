@@ -22,9 +22,9 @@ const tripStatusSchema = z.enum([
 const stopSchema = z.object({
   routeStopId: z.string().uuid().optional().nullable(),
   name: z.string().trim().min(1).max(150),
-  address: z.string().trim().max(500).optional().nullable(),
   latitude: z.number().min(-90).max(90).optional().nullable(),
   longitude: z.number().min(-180).max(180).optional().nullable(),
+  pickupLocations: z.array(z.string().trim().min(2).max(250)).max(20).default([]),
   arrivalOffsetMinutes: z.number().int().min(0).optional().nullable(),
   departureOffsetMinutes: z.number().int().min(0).optional().nullable(),
 });

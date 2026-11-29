@@ -1,5 +1,6 @@
 import { AppError } from "../../common/errors/app-error.js";
 import { sendEmail } from "../../common/utils/email.js";
+import { renderEmailDetails, renderEmailLayout } from "../../common/utils/email-template.js";
 import { env } from "../../config/env.js";
 
 function escapeHtml(value: string) {
@@ -27,7 +28,11 @@ export async function sendContactMessage(input: {
   const email = escapeHtml(input.email);
   const topic = escapeHtml(input.topic);
   const message = escapeHtml(input.message).replace(/\r?\n/g, "<br>");
-  const html = `<!doctype html><html><body style="margin:0;background:#10100f;color:#f8f5e9;font-family:Arial,sans-serif"><main style="max-width:620px;margin:32px auto;padding:32px;border:1px solid #36342c;border-radius:20px;background:#191917"><p style="color:#ffcd18;font-weight:bold;letter-spacing:2px">CARBOO · CONTACT</p><h1 style="font-size:24px">New message from ${name}</h1><p><b>Reply to:</b> ${email}</p><p><b>Topic:</b> ${topic}</p><div style="border-top:1px solid #36342c;margin-top:22px;padding-top:18px;line-height:1.7">${message}</div></main></body></html>`;
+  const content = `${renderEmailDetails([["From", name], ["Reply to", email], ["Topic", topic]])}<div style="margin-top:18px;padding:14px;border:1px solid #36342c;border-radius:10px;background-color:#151513;color:#e9e6dc;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:22px">${message}</div>`;
+  const html = renderEmailLayout(`New message from ${input.name}`, content, {
+    eyebrow: "CARBOO · CONTACT",
+    footer: "This message was sent from the contact form on the Carboo website.",
+  });
   const text = `New Carboo contact message\n\nFrom: ${input.name}\nEmail: ${input.email}\nTopic: ${input.topic}\n\n${input.message}`;
 
   await sendEmail(recipient, `Carboo contact: ${input.topic}`, html, text, {

@@ -6,9 +6,9 @@ export type TemplateSeatType = "REGULAR" | "PREMIUM" | "SLEEPER" | "RECLINER";
 export interface TemplateStopInput {
     routeStopId: string;
     name?: string;
-    address?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    pickupLocations: string[];
     arrivalOffsetMinutes: number;
     departureOffsetMinutes: number;
 }
@@ -43,10 +43,10 @@ export interface TemplateRouteStop {
     id: string;
     stopIndex: number;
     name: string;
-    address: string;
     latitude?: number | null;
     longitude?: number | null;
     description?: string | null;
+    pickupLocations: string[];
 }
 
 export interface TemplateRoute {

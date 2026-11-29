@@ -4,13 +4,12 @@ import { z } from "zod";
 const routeStopSchema = z.object({
     name: z.string().trim().min(1).max(150),
 
-    address: z.string().trim().max(500).nullable().optional(),
-
     latitude: z.number().min(-90).max(90).nullable().optional(),
 
     longitude: z.number().min(-180).max(180).nullable().optional(),
 
     description: z.string().trim().max(500).nullable().optional(),
+    pickupLocations: z.array(z.string().trim().min(2).max(250)).max(20).optional(),
 });
 
 export const createRouteSchema = z.object({

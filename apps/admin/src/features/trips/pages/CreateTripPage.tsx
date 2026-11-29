@@ -184,9 +184,9 @@ export default function CreateTripPage() {
                     return {
                         routeStopId: snapshot.id,
                         name: snapshot.name,
-                        address: snapshot.address,
                         latitude: snapshot.latitude,
                         longitude: snapshot.longitude,
+                        pickupLocations: snapshot.pickupLocations ?? [],
                         arrivalOffsetMinutes: stop.arrivalOffsetMinutes,
                         departureOffsetMinutes: stop.departureOffsetMinutes,
                     };

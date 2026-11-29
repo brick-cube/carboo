@@ -13,13 +13,13 @@ export function Hero() {
             />
 
             {/* Dark image overlay */}
-            <div className="bg-background/65 absolute inset-0 -z-10" />
+            <div className="bg-background/35 absolute inset-0 -z-10" />
 
             {/* Gradient for text readability */}
-            <div className="from-background/90 via-background/60 to-background/25 absolute inset-0 -z-10 bg-gradient-to-r" />
+            <div className="from-background/60 via-background/35 to-background/5 absolute inset-0 -z-10 bg-gradient-to-r" />
 
             {/* Bottom gradient */}
-            <div className="from-background/90 absolute inset-x-0 bottom-0 -z-10 h-64 bg-gradient-to-t to-transparent" />
+            <div className="from-background/60 absolute inset-x-0 bottom-0 -z-10 h-64 bg-gradient-to-t to-transparent" />
 
             {/* Decorative circles */}
             <div className="pointer-events-none absolute -top-40 -right-36 -z-10 h-[520px] w-[520px] rounded-full border border-white/10 md:h-[680px] md:w-[680px]" />

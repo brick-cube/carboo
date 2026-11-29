@@ -75,9 +75,9 @@ function buildStopDates(
       stopIndex: index,
       ...(stop.routeStopId ? { routeStopId: stop.routeStopId } : {}),
       name: stop.name,
-      address: stop.address ?? null,
       latitude: stop.latitude ?? null,
       longitude: stop.longitude ?? null,
+      pickupLocations: stop.pickupLocations ?? [],
       scheduledArrivalAt:
         arrivalOffset === null
           ? null
