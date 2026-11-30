@@ -33,16 +33,40 @@ export type AdminBooking = {
     createdAt: string;
     boardingStopName: string;
     droppingStopName: string;
+    boardingLocation?: string | null;
+    droppingLocation?: string | null;
+    subtotal?: number | string;
+    discount?: number | string;
+    tax?: number | string;
+    baggageWeightKg?: number | string;
+    baggagePricePerPassenger?: number | string;
+    baggageTotal?: number | string;
+    expiresAt?: string | null;
+    confirmedAt?: string | null;
+    cancelledAt?: string | null;
     trip: {
         tripCode: string;
         startsAt: string;
+        endsAt: string;
         timeZone: string;
+        status: string;
+        currency: string;
         route?: { name: string } | null;
         vehicle?: { name: string } | null;
     };
-    seats: Array<{ seatNumber: string; seatType: string }>;
-    payments: Array<{ status: string }>;
-    cancellation?: { status: string; reason?: string | null } | null;
+    seats: Array<{ seatNumber: string; seatType: string; unitPrice: number | string; lineTotal: number | string }>;
+    payments: Array<{
+        status: string;
+        provider: string;
+        amount: number | string;
+        currency: string;
+        paidAt?: string | null;
+        createdAt: string;
+        stripeCheckoutSessionId?: string | null;
+        stripePaymentIntentId?: string | null;
+        failureMessage?: string | null;
+    }>;
+    cancellation?: { status: string; reason?: string | null; requestedAt?: string; processedAt?: string | null } | null;
 };
 
 export type AdminPayment = {

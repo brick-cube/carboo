@@ -18,7 +18,6 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
 
     const [sort, setSort] = useState("departure");
     const [timeFilter, setTimeFilter] = useState("any");
-    const [maxFare, setMaxFare] = useState("");
 
     const passengers = Number(initial.passengers || 1);
     const hasSearch = Boolean(initial.from?.trim() && initial.to?.trim() && initial.date?.trim());
@@ -81,9 +80,7 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
                     (timeFilter === "afternoon" && hour >= 12 && hour < 17) ||
                     (timeFilter === "evening" && hour >= 17);
 
-                const fareMatches = !maxFare || ride.fare <= Number(maxFare);
-
-                return timeMatches && fareMatches;
+                return timeMatches;
             })
             .sort((a, b) => {
                 if (sort === "price") {
@@ -96,7 +93,7 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
 
                 return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
             });
-    }, [rides, sort, timeFilter, maxFare]);
+    }, [rides, sort, timeFilter]);
 
     const stateType = !hasSearch
         ? "prompt"
@@ -128,10 +125,8 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
                         <TripResultsToolbar
                             sort={sort}
                             timeFilter={timeFilter}
-                            maxFare={maxFare}
                             onSortChange={setSort}
                             onTimeFilterChange={setTimeFilter}
-                            onMaxFareChange={setMaxFare}
                         />
                     )}
 

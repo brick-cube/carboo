@@ -18,8 +18,3 @@ export type Ride = {
     availableSeats: number;
 };
 
-export type TripFilters = {
-    sort: string;
-    timeFilter: string;
-    maxFare: string;
-};

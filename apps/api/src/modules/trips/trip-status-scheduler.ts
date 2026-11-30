@@ -6,6 +6,7 @@ import { trySendCancellationEmail } from "../bookings/booking-emails.service.js"
 import { emailServiceStatus } from "../../common/utils/email.js";
 
 const BOARDING_LEAD_TIME_MS = 30 * 60 * 1000;
+const TRIP_COMPLETION_GRACE_MS = 30 * 60 * 1000;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running = false;
 
@@ -80,6 +81,16 @@ async function updateTripStatuses() {
       data: { status: TripStatus.IN_PROGRESS },
     });
 
+    // Complete trips 30 minutes after their scheduled arrival, including trips
+    // that crossed the threshold while the API scheduler was offline.
+    const completed = await prisma.trip.updateMany({
+      where: {
+        status: { in: [TripStatus.SCHEDULED, TripStatus.BOARDING, TripStatus.IN_PROGRESS] },
+        endsAt: { lte: new Date(now.getTime() - TRIP_COMPLETION_GRACE_MS) },
+      },
+      data: { status: TripStatus.COMPLETED },
+    });
+
     const releasedSegments = await prisma.tripSeatSegment.updateMany({
       where: { status: "LOCKED", lock: { status: "ACTIVE", expiresAt: { lte: now } } },
       data: { status: "AVAILABLE", lockId: null },
@@ -97,9 +108,9 @@ async function updateTripStatuses() {
       data: { status: "FAILED", failureMessage: "The 5-minute seat hold expired." },
     });
 
-    if (started.count || boarding.count || releasedSegments.count || expiredLocks.count || expiredBookings.count || reminderBookings.length || confirmationEmails.length || cancellationEmails.length) {
+    if (started.count || boarding.count || completed.count || releasedSegments.count || expiredLocks.count || expiredBookings.count || reminderBookings.length || confirmationEmails.length || cancellationEmails.length) {
       logger.info(
-        { boarding: boarding.count, inProgress: started.count, releasedSegments: releasedSegments.count, expiredLocks: expiredLocks.count, expiredBookings: expiredBookings.count, tripReminders: reminderBookings.length, confirmationEmails: confirmationEmails.length, cancellationEmails: cancellationEmails.length },
+        { boarding: boarding.count, inProgress: started.count, completed: completed.count, releasedSegments: releasedSegments.count, expiredLocks: expiredLocks.count, expiredBookings: expiredBookings.count, tripReminders: reminderBookings.length, confirmationEmails: confirmationEmails.length, cancellationEmails: cancellationEmails.length },
         "Completed scheduled trip and seat-hold updates",
       );
     }

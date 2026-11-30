@@ -7,28 +7,18 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 type Props = {
     sort: string;
     timeFilter: string;
-    maxFare: string;
     onSortChange: (value: string) => void;
     onTimeFilterChange: (value: string) => void;
-    onMaxFareChange: (value: string) => void;
 };
-
-const labelClass = "mb-2 block text-[10px] font-bold uppercase tracking-[0.13em] text-muted";
-
-const inputClass =
-    "h-[46px] w-full rounded-lg border border-border bg-background px-3.5 text-sm font-semibold text-white outline-none transition-all placeholder:text-white/40 hover:border-primary/60";
 
 export function TripResultsToolbar({
     sort,
     timeFilter,
-    maxFare,
     onSortChange,
     onTimeFilterChange,
-    onMaxFareChange,
 }: Props) {
     const [filtersOpen, setFiltersOpen] = useState(false);
-    const activeFilterCount =
-        Number(timeFilter !== "any") + Number(Boolean(maxFare)) + Number(sort !== "departure");
+    const activeFilterCount = Number(timeFilter !== "any") + Number(sort !== "departure");
 
     return (
         <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
@@ -72,7 +62,7 @@ export function TripResultsToolbar({
 
             <div
                 id="trip-search-filters"
-                className={`${filtersOpen ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid-cols-3 lg:grid xl:min-w-[550px]`}
+                className={`${filtersOpen ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid-cols-2 lg:grid xl:min-w-[420px]`}
             >
                 <div className="min-w-0">
                     <CustomSelect
@@ -92,20 +82,6 @@ export function TripResultsToolbar({
                         frontBgBlack={true}
                     />
                 </div>
-
-                <label className="min-w-0">
-                    <span className={labelClass}>Maximum fare (C$)</span>
-
-                    <input
-                        aria-label="Maximum fare"
-                        type="number"
-                        min="0"
-                        value={maxFare}
-                        onChange={(e) => onMaxFareChange(e.target.value)}
-                        placeholder="Any price"
-                        className={inputClass}
-                    />
-                </label>
 
                 <div className="min-w-0">
                     <CustomSelect

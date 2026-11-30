@@ -37,7 +37,7 @@ export async function listAdminBookings(query: BookingsQuery) {
       orderBy: { createdAt: "desc" },
       include: {
         user: { select: { id: true, name: true, email: true } },
-        trip: { select: { id: true, tripCode: true, startsAt: true, timeZone: true, route: { select: { name: true } }, vehicle: { select: { name: true } } } },
+        trip: { select: { id: true, tripCode: true, startsAt: true, endsAt: true, timeZone: true, status: true, currency: true, route: { select: { name: true } }, vehicle: { select: { name: true } } } },
         seats: { orderBy: { seatNumber: "asc" } },
         payments: { orderBy: { createdAt: "desc" }, take: 1 },
         cancellation: true,
