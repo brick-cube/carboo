@@ -19,7 +19,10 @@ export const customersController = asyncHandler(async (req: Request, res: Respon
 });
 export const analyticsController = asyncHandler(async (req: Request, res: Response) => {
   const query = adminBookingsQuery.pick({ from: true, to: true }).parse(req.query);
-  res.json({ success: true, data: await getAdminAnalytics(query) });
+  res.json({ success: true, data: await getAdminAnalytics({
+  ...(query.from !== undefined ? { from: query.from } : {}),
+  ...(query.to !== undefined ? { to: query.to } : {}),
+  }) });
 });
 export const settingsController = asyncHandler(async (_req: Request, res: Response) => {
   res.json({ success: true, data: getAdminSettings() });
