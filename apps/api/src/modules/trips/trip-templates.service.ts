@@ -309,7 +309,7 @@ export async function createTripTemplate(
   );
 
   return prisma.$transaction(async (tx) => {
-    await ensureVehicleTemplateAvailability(tx, input);
+    await ensureVehicleTemplateAvailability(tx, { ...input, endsOn: input.endsOn ?? null });
     return tx.tripTemplate.create({
       data: {
       name: input.name,

@@ -26,7 +26,7 @@ export const materializeTripController = asyncHandler(async (req: Request, res: 
 export const createSeatHoldController = asyncHandler(async (req: Request, res: Response) => {
   const input = holdSchema.parse(req.body);
   const userId = req.auth?.user.id;
-  res.status(201).json({ success: true, data: await createGuestSeatHold({ ...input, ...(userId ? { userId } : {}) }) });
+  res.status(201).json({ success: true, data: await createGuestSeatHold({ tripId: input.tripId, seatIds: input.seatIds, fromStopIndex: input.fromStopIndex, toStopIndex: input.toStopIndex, customerName: input.customerName, customerEmail: input.customerEmail, ...(input.baggageItems !== undefined ? { baggageItems: input.baggageItems } : {}), ...(input.customerPhone !== undefined ? { customerPhone: input.customerPhone } : {}), ...(input.boardingLocation !== undefined ? { boardingLocation: input.boardingLocation } : {}), ...(input.droppingLocation !== undefined ? { droppingLocation: input.droppingLocation } : {}), ...(userId !== undefined ? { userId } : {}) }) });
 });
 
 export const createCheckoutController = asyncHandler(async (req: Request, res: Response) => {
