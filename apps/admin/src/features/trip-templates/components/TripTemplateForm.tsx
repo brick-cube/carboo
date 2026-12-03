@@ -118,6 +118,7 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
                 .sort((a, b) => a.stopIndex - b.stopIndex)
                 .map((s, i) => ({
                     routeStopId: s.id,
+                    pickupLocations: [],
                     arrivalOffsetMinutes: i === 0 ? 0 : i * 60,
                     departureOffsetMinutes: i === 0 ? 0 : i * 60,
                 })),

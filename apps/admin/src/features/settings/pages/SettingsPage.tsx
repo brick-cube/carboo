@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CheckCircle2, CircleAlert, Mail, Send } from "lucide-react";
+import { CircleAlert, Mail, Send } from "lucide-react";
 import api from "../../../lib/api";
 
 type Settings = { siteUrl: string; defaultCurrency: string; defaultTimeZone: string; email: { configured: boolean; host: string | null; port: number; secure: boolean; sender: string | null; authenticated: boolean } };
