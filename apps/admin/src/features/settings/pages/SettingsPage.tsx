@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CircleAlert, Mail, Send } from "lucide-react";
 import api from "../../../lib/api";
+import { getApiErrorMessage } from "../../../lib/error-message";
 
 type Settings = { siteUrl: string; defaultCurrency: string; defaultTimeZone: string; email: { configured: boolean; host: string | null; port: number; secure: boolean; sender: string | null; authenticated: boolean } };
 function unwrap(response: any) { return response?.data?.data ?? response?.data; }
@@ -10,7 +11,7 @@ export default function SettingsPage() {
     const [email, setEmail] = useState("");
     const [notice, setNotice] = useState("");
     const query = useQuery({ queryKey: ["admin-settings"], queryFn: async () => unwrap(await api.get("/settings")) as Settings });
-    const test = useMutation({ mutationFn: () => api.post("/settings/email/test", { email }), onSuccess: () => setNotice("Test email sent."), onError: (error: any) => setNotice(error?.response?.data?.error?.message ?? "Could not send a test email.") });
+    const test = useMutation({ mutationFn: () => api.post("/settings/email/test", { email }), onSuccess: () => setNotice("Test email sent."), onError: (error: unknown) => setNotice(getApiErrorMessage(error, "Could not send a test email.")) });
     const settings = query.data;
     return <main className="space-y-6">
         <header><p className="text-xs font-bold tracking-[.18em] text-orange-600 uppercase">System</p><h1 className="mt-1 text-2xl font-bold text-slate-900">Settings</h1><p className="mt-1 text-sm text-slate-500">Review site defaults and verify transactional email delivery.</p></header>

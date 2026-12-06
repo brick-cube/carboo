@@ -13,6 +13,7 @@ import type {
     TripTemplateRecord,
     Weekday,
 } from "../types/trip-template.types";
+import { getApiErrorMessage } from "../../../lib/error-message";
 
 type Props = {
     initialTemplate?: TripTemplateRecord;
@@ -217,7 +218,7 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
             await onSubmit(payload);
             navigate("/trip-templates");
         } catch (err: any) {
-            setError(getTripTemplateErrorMessage(err));
+            setError(getApiErrorMessage(err, "Unable to save trip template."));
         }
     }
 
@@ -482,13 +483,4 @@ function todayInCanada() {
 function minutesOfDay(value: string) {
     const [hours, minutes] = value.split(":").map(Number);
     return hours * 60 + minutes;
-}
-function getTripTemplateErrorMessage(error: any) {
-    const responseData = error?.response?.data;
-    const apiMessage = responseData?.error?.message ?? responseData?.message;
-    const details = responseData?.error?.details;
-    if (Array.isArray(details) && details.length) {
-        return `${apiMessage ?? "Unable to save trip template."} ${details.map((item: any) => (item.field ? `${item.field}: ${item.message}` : item.message)).join(" ")}`;
-    }
-    return apiMessage ?? error?.message ?? "Unable to save trip template.";
 }

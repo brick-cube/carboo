@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { RouteStopsEditor } from "./RouteStopsEditor";
 import type { RoutePayload, RouteRecord, RouteStopInput } from "../types/route.types";
 import { normalizeStop } from "../utils/route.utils";
+import { getApiErrorMessage } from "../../../lib/error-message";
 
 type Props = {
     initialRoute?: RouteRecord;
@@ -71,12 +72,8 @@ export function RouteForm({ initialRoute, onSubmit, isSaving, submitLabel }: Pro
             };
             await onSubmit(payload);
             navigate("/routes");
-        } catch (err: any) {
-            setError(
-                err?.response?.data?.message ??
-                    err?.message ??
-                    "Unable to save route. Please try again.",
-            );
+        } catch (err) {
+            setError(getApiErrorMessage(err, "Unable to save route. Please try again."));
         }
     }
     return (

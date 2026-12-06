@@ -3,6 +3,7 @@ import { Archive, Armchair, LayoutGrid, Plus, Search, SlidersHorizontal } from "
 import { Link, useNavigate } from "react-router-dom";
 import { useArchiveSeatConfiguration, useSeatConfigurations } from "../hooks/useSeatConfigurations";
 import type { SeatConfiguration } from "../types/seat-configuration.types";
+import { getApiErrorMessage } from "../../../lib/error-message";
 
 function MiniLayout({ configuration }: { configuration: SeatConfiguration }) {
     const width = configuration.canvasWidth || 360;
@@ -194,7 +195,7 @@ export default function SeatConfigurationsPage() {
                 </div>
             ) : query.isError ? (
                 <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-                    {(query.error as Error).message || "Unable to load seat configurations."}
+                    {getApiErrorMessage(query.error, "Unable to load seat configurations.")}
                     <button
                         type="button"
                         onClick={() => query.refetch()}

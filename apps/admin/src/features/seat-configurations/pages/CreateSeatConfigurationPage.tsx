@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import SeatConfigurationForm from "../components/SeatConfigurationForm";
 import { useCreateSeatConfiguration } from "../hooks/useSeatConfigurations";
 import type { SeatConfigurationPayload } from "../types/seat-configuration.types";
+import { getApiErrorMessage } from "../../../lib/error-message";
 
 export default function CreateSeatConfigurationPage() {
     const navigate = useNavigate();
@@ -14,7 +15,7 @@ export default function CreateSeatConfigurationPage() {
         mutation.mutate(payload, {
             onSuccess: () => navigate("/seat-configurations", { replace: true }),
             onError: (requestError) =>
-                setError((requestError as Error).message || "Unable to create this configuration."),
+                setError(getApiErrorMessage(requestError, "Unable to create this configuration.")),
         });
     };
 

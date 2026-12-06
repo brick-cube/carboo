@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
+import { getApiErrorMessage } from "../../../lib/error-message";
 
 export default function LoginPage() {
     const { login, isAuthenticated } = useAuth();
@@ -25,12 +26,8 @@ export default function LoginPage() {
         try {
             await login(email.trim(), password);
             navigate("/dashboard", { replace: true });
-        } catch (err: any) {
-            setError(
-                err.response?.data?.message ||
-                    err.message ||
-                    "Unable to sign in. Please check your credentials.",
-            );
+        } catch (err) {
+            setError(getApiErrorMessage(err, "Unable to sign in. Please check your credentials."));
         } finally {
             setLoading(false);
         }

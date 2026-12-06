@@ -219,7 +219,7 @@ export function SearchPanel({
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className={`${fieldClass} ${bgColorBlack ? "dark-calendar" : "light-calendar"}`}
+                    className={`${fieldClass} cursor-pointer ${bgColorBlack ? "dark-calendar" : "light-calendar"}`}
                 />
             </label>
 

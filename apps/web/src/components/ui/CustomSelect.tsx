@@ -51,31 +51,42 @@ export function CustomSelect(props: CustomSelectProps) {
         if (!triggerRef.current) return;
 
         const rect = triggerRef.current.getBoundingClientRect();
-        const viewportHeight = window.innerHeight;
+        const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
         const viewportWidth = window.innerWidth;
 
         const gap = 8;
         const margin = 12;
         const desiredHeight = 340;
 
-        const spaceBelow = viewportHeight - rect.bottom - gap - margin;
-        const spaceAbove = rect.top - gap - margin;
+        const spaceBelow = Math.max(0, viewportHeight - rect.bottom - gap - margin);
+        const spaceAbove = Math.max(0, rect.top - gap - margin);
 
         const showAbove = spaceBelow < Math.min(desiredHeight, 220) && spaceAbove > spaceBelow;
-
-        const maxHeight = Math.max(
-            140,
-            Math.min(desiredHeight, showAbove ? spaceAbove : spaceBelow),
-        );
-
-        const width = Math.min(rect.width, viewportWidth - margin * 2);
+        const availableHeight = showAbove ? spaceAbove : spaceBelow;
+        const maxHeight = Math.max(80, Math.min(desiredHeight, availableHeight));
+        // Searchable dropdowns need room for a readable input on narrow phones.
+        const minWidth = searchable && viewportWidth <= 480 ? 240 : rect.width;
+        const width = Math.min(Math.max(rect.width, minWidth), viewportWidth - margin * 2);
 
         const left = Math.max(margin, Math.min(rect.left, viewportWidth - width - margin));
 
         const top = showAbove ? Math.max(margin, rect.top - gap - maxHeight) : rect.bottom + gap;
 
         setPosition({ top, left, width, maxHeight });
-    }, []);
+
+        // The menu usually renders shorter than its max height. Align using its
+        // rendered height so an above-trigger menu stays snug against the field.
+        requestAnimationFrame(() => {
+            const menuHeight = dropdownRef.current?.getBoundingClientRect().height;
+            if (!menuHeight) return;
+            const nextTop = showAbove
+                ? Math.max(margin, rect.top - gap - menuHeight)
+                : rect.bottom + gap;
+            setPosition((current) =>
+                current && current.top !== nextTop ? { ...current, top: nextTop } : current,
+            );
+        });
+    }, [searchable]);
 
     useEffect(() => {
         if (!open) return;
@@ -84,9 +95,12 @@ export function CustomSelect(props: CustomSelectProps) {
 
         const handleScroll = () => updatePosition();
         const handleResize = () => updatePosition();
+        const visualViewport = window.visualViewport;
 
         window.addEventListener("scroll", handleScroll, true);
         window.addEventListener("resize", handleResize);
+        visualViewport?.addEventListener("resize", handleResize);
+        visualViewport?.addEventListener("scroll", handleScroll);
 
         if (searchable) {
             requestAnimationFrame(() => searchRef.current?.focus());
@@ -95,6 +109,8 @@ export function CustomSelect(props: CustomSelectProps) {
         return () => {
             window.removeEventListener("scroll", handleScroll, true);
             window.removeEventListener("resize", handleResize);
+            visualViewport?.removeEventListener("resize", handleResize);
+            visualViewport?.removeEventListener("scroll", handleScroll);
         };
     }, [open, searchable, updatePosition]);
 
@@ -188,7 +204,7 @@ export function CustomSelect(props: CustomSelectProps) {
                 aria-label={label}
                 className="overflow-y-auto p-1.5"
                 style={{
-                    maxHeight: Math.max(100, (position?.maxHeight ?? 340) - (searchable ? 112 : 52)),
+                    maxHeight: Math.max(40, (position?.maxHeight ?? 340) - (searchable ? 112 : 52)),
                 }}
             >
                 {filteredOptions.length > 0 ? (

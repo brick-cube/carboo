@@ -4,6 +4,7 @@ import { AlertCircle, ArrowLeft, LoaderCircle } from "lucide-react";
 import SeatConfigurationForm from "../components/SeatConfigurationForm";
 import { useSeatConfiguration, useUpdateSeatConfiguration } from "../hooks/useSeatConfigurations";
 import type { SeatConfigurationPayload } from "../types/seat-configuration.types";
+import { getApiErrorMessage } from "../../../lib/error-message";
 
 export default function EditSeatConfigurationPage() {
     const { id = "" } = useParams<{ id: string }>();
@@ -19,9 +20,7 @@ export default function EditSeatConfigurationPage() {
             {
                 onSuccess: () => navigate("/seat-configurations", { replace: true }),
                 onError: (requestError) =>
-                    setError(
-                        (requestError as Error).message || "Unable to update this configuration.",
-                    ),
+                    setError(getApiErrorMessage(requestError, "Unable to update this configuration.")),
             },
         );
     };
@@ -39,8 +38,7 @@ export default function EditSeatConfigurationPage() {
                     <AlertCircle className="h-4 w-4" /> Could not load this configuration
                 </div>
                 <p className="mt-1 text-sm text-red-700">
-                    {(query.error as Error)?.message ||
-                        "The configuration may have been deleted or you may not have access."}
+                    {getApiErrorMessage(query.error, "The configuration may have been deleted or you may not have access.")}
                 </p>
                 <Link
                     to="/seat-configurations"

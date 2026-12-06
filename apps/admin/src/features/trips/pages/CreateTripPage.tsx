@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getRoute, getRoutes, getVehicles } from "../services/trips.api";
 import { useCreateTrip } from "../hooks/useTrips";
 import type { CreateTripPayload } from "../types/trip.types";
+import { getApiErrorMessage } from "../../../lib/error-message";
 
 type StopInput = {
     routeStopId: string;
@@ -71,16 +72,6 @@ function localDateTimeToUtc(value: string, timeZone: string) {
         );
     }
     return result;
-}
-
-function getApiErrorMessage(error: any) {
-    const body = error?.response?.data;
-    const message = body?.error?.message ?? body?.message;
-    const details = body?.error?.details;
-    if (Array.isArray(details) && details.length) {
-        return `${message ?? "Trip validation failed."} ${details.map((item: any) => `${item.field ? `${item.field}: ` : ""}${item.message}`).join(" ")}`;
-    }
-    return message ?? error?.message ?? "Trip creation failed. Please try again.";
 }
 
 export default function CreateTripPage() {
@@ -203,7 +194,7 @@ export default function CreateTripPage() {
             const tripId = (result as any)?.id ?? (result as any)?.trip?.id;
             navigate(tripId ? `/trips/${tripId}` : "/trips");
         } catch (requestError) {
-            setError(getApiErrorMessage(requestError));
+            setError(getApiErrorMessage(requestError, "Trip creation failed. Please try again."));
         }
     }
 

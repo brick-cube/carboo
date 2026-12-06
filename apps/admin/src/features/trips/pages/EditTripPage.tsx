@@ -4,18 +4,10 @@ import { ArrowLeft, Plus, Save, Trash2 } from "lucide-react";
 import { useTrip, useUpdateTripDetails } from "../hooks/useTrips";
 import type { UpdateTripDetailsPayload } from "../types/trip.types";
 import { formatDateTimeLocalInput, localDateTimeToUtc } from "../utils";
+import { getApiErrorMessage } from "../../../lib/error-message";
 
 type StopDraft = UpdateTripDetailsPayload["stops"][number];
 type FareDraft = UpdateTripDetailsPayload["fares"][number];
-
-function errorMessage(error: any) {
-    const body = error?.response?.data;
-    const message = body?.error?.message ?? body?.message;
-    const details = body?.error?.details;
-    if (Array.isArray(details) && details.length)
-        return `${message ?? "Validation failed."} ${details.map((item: any) => `${item.field ? `${item.field}: ` : ""}${item.message}`).join(" ")}`;
-    return message ?? error?.message ?? "Could not save trip changes.";
-}
 
 export default function EditTripPage() {
     const { id = "" } = useParams();
@@ -142,7 +134,7 @@ export default function EditTripPage() {
             });
             navigate(`/trips/${id}`);
         } catch (requestError) {
-            setError(errorMessage(requestError));
+            setError(getApiErrorMessage(requestError, "Could not save trip changes."));
         }
     }
 

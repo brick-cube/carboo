@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { getApiErrorMessage } from "./error-message";
 
 const baseURL = `${import.meta.env.VITE_API_URL}/api/v1`;
 
@@ -73,6 +74,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
+        if (error.response) {
+            error.message = getApiErrorMessage(error, error.message);
+        }
         const request = error.config as
             (InternalAxiosRequestConfig & { _carbooRetried?: boolean }) | undefined;
         if (
