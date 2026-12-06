@@ -11,6 +11,7 @@ type StopInput = {
     routeStopId: string;
     arrivalOffsetMinutes: number;
     departureOffsetMinutes: number;
+    pickupSchedules: NonNullable<CreateTripPayload["stops"][number]["pickupSchedules"]>;
 };
 type FareInput = {
     fromStopIndex: number;
@@ -19,6 +20,16 @@ type FareInput = {
     currency: string;
     seatType: string;
 };
+
+function defaultFarePairs(stopCount: number): FareInput[] {
+    const fares: FareInput[] = [];
+    for (let fromStopIndex = 0; fromStopIndex < stopCount - 1; fromStopIndex += 1) {
+        for (let toStopIndex = fromStopIndex + 1; toStopIndex < stopCount; toStopIndex += 1) {
+            fares.push({ fromStopIndex, toStopIndex, amount: 25, currency: "CAD", seatType: "" });
+        }
+    }
+    return fares;
+}
 
 function localDateTimeToUtc(value: string, timeZone: string) {
     const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
@@ -101,21 +112,21 @@ export default function CreateTripPage() {
     useEffect(() => {
         if (!routeId || routeStops.length < 2) return;
         setStops(
-            routeStops.map((stop, index) => ({
-                routeStopId: stop.id,
-                arrivalOffsetMinutes: index === 0 ? 0 : index * 60,
-                departureOffsetMinutes: index === 0 ? 0 : index * 60,
-            })),
+            routeStops.map((stop, index) => {
+                const pickupSchedules = (stop.pickupLocations ?? []).map((location, locationIndex) => ({
+                    location,
+                    arrivalOffsetMinutes: index * 60 + locationIndex * 10,
+                    departureOffsetMinutes: index * 60 + locationIndex * 10 + 5,
+                }));
+                return {
+                    routeStopId: stop.id,
+                    pickupSchedules,
+                    arrivalOffsetMinutes: pickupSchedules[0]?.arrivalOffsetMinutes ?? index * 60,
+                    departureOffsetMinutes: pickupSchedules.at(-1)?.departureOffsetMinutes ?? index * 60,
+                };
+            }),
         );
-        setFares([
-            {
-                fromStopIndex: 0,
-                toStopIndex: routeStops.length - 1,
-                amount: 25,
-                currency: "CAD",
-                seatType: "",
-            },
-        ]);
+        setFares(defaultFarePairs(routeStops.length));
         // The selected route determines the stop snapshot and default fare.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [routeId, routeDetailQuery.data]);
@@ -124,6 +135,27 @@ export default function CreateTripPage() {
     const canSubmit = Boolean(
         routeId && vehicleId && departureAt && arrivalAt && stops.length >= 2 && fares.length,
     );
+
+    function updatePickupSchedule(
+        stopIndex: number,
+        pickupIndex: number,
+        patch: Partial<StopInput["pickupSchedules"][number]>,
+    ) {
+        setStops((current) =>
+            current.map((stop, index) => {
+                if (index !== stopIndex) return stop;
+                const pickupSchedules = stop.pickupSchedules.map((schedule, itemIndex) =>
+                    itemIndex === pickupIndex ? { ...schedule, ...patch } : schedule,
+                );
+                return {
+                    ...stop,
+                    pickupSchedules,
+                    arrivalOffsetMinutes: pickupSchedules[0]?.arrivalOffsetMinutes ?? stop.arrivalOffsetMinutes,
+                    departureOffsetMinutes: pickupSchedules.at(-1)?.departureOffsetMinutes ?? stop.departureOffsetMinutes,
+                };
+            }),
+        );
+    }
 
     async function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -155,6 +187,20 @@ export default function CreateTripPage() {
                 throw new Error(
                     "A stop departure offset cannot be later than the expected arrival.",
                 );
+            if (stops.some((stop) => stop.pickupSchedules.some((schedule, index) =>
+                schedule.departureOffsetMinutes < schedule.arrivalOffsetMinutes ||
+                (index > 0 && schedule.arrivalOffsetMinutes < stop.pickupSchedules[index - 1]!.departureOffsetMinutes) ||
+                schedule.departureOffsetMinutes > durationMinutes,
+            ))) {
+                throw new Error("Pickup location times must be in order and fall within the trip duration.");
+            }
+            for (let fromStopIndex = 0; fromStopIndex < stops.length - 1; fromStopIndex += 1) {
+                for (let toStopIndex = fromStopIndex + 1; toStopIndex < stops.length; toStopIndex += 1) {
+                    if (!fares.some((fare) => fare.fromStopIndex === fromStopIndex && fare.toStopIndex === toStopIndex && !fare.seatType)) {
+                        throw new Error(`Add an all-seat default fare from ${routeStops[fromStopIndex]?.name} to ${routeStops[toStopIndex]?.name}.`);
+                    }
+                }
+            }
 
             const payload: CreateTripPayload = {
                 routeId,
@@ -178,6 +224,7 @@ export default function CreateTripPage() {
                         latitude: snapshot.latitude,
                         longitude: snapshot.longitude,
                         pickupLocations: snapshot.pickupLocations ?? [],
+                        pickupSchedules: stop.pickupSchedules,
                         arrivalOffsetMinutes: stop.arrivalOffsetMinutes,
                         departureOffsetMinutes: stop.departureOffsetMinutes,
                     };
@@ -311,7 +358,32 @@ export default function CreateTripPage() {
                                     <div>
                                         <p className="text-xs text-slate-400">Stop {index + 1}</p>
                                         <p className="font-semibold text-slate-800">{stop.name}</p>
+                                        {stop.pickupLocations?.length ? (
+                                            <p className="mt-1 text-[10px] text-orange-700">
+                                                Timings are configured per pickup location.
+                                            </p>
+                                        ) : null}
                                     </div>
+                                    {stop.pickupLocations?.length ? (
+                                        <div className="space-y-2 md:col-span-3">
+                                            {stop.pickupLocations.map((location, pickupIndex) => {
+                                                const schedule = stops[index]?.pickupSchedules[pickupIndex];
+                                                if (!schedule) return null;
+                                                return (
+                                                    <div key={`${stop.id}-${location}`} className="grid gap-3 rounded-lg bg-white p-2 sm:grid-cols-[minmax(0,1fr)_150px_150px] sm:items-end">
+                                                        <p className="truncate text-xs font-medium text-slate-700">{location}</p>
+                                                        <Field label="Arrival offset (min)">
+                                                            <input type="number" min="0" value={schedule.arrivalOffsetMinutes} disabled={index === 0 && pickupIndex === 0} onChange={(event) => updatePickupSchedule(index, pickupIndex, { arrivalOffsetMinutes: Number(event.target.value) })} className={input} />
+                                                        </Field>
+                                                        <Field label="Departure offset (min)">
+                                                            <input type="number" min="0" value={schedule.departureOffsetMinutes} onChange={(event) => updatePickupSchedule(index, pickupIndex, { departureOffsetMinutes: Number(event.target.value) })} className={input} />
+                                                        </Field>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    ) : (
+                                        <>
                                     <Field label="Arrival offset (min)">
                                         <input
                                             type="number"
@@ -356,6 +428,8 @@ export default function CreateTripPage() {
                                             className={input}
                                         />
                                     </Field>
+                                        </>
+                                    )}
                                 </div>
                             ))}
                         </div>
@@ -366,7 +440,7 @@ export default function CreateTripPage() {
                         <div>
                             <h2 className="font-bold">Fares</h2>
                             <p className="mt-1 text-xs text-slate-500">
-                                Set a fare for each origin and destination pair.
+                                Every forward stop pair has an all-seat default fare. Add category-specific overrides if needed.
                             </p>
                         </div>
                         <button
@@ -377,16 +451,16 @@ export default function CreateTripPage() {
                                     ...current,
                                     {
                                         fromStopIndex: 0,
-                                        toStopIndex: routeStops.length - 1,
+                                        toStopIndex: Math.min(1, routeStops.length - 1),
                                         amount: 25,
                                         currency: "CAD",
-                                        seatType: "",
+                                        seatType: "REGULAR",
                                     },
                                 ])
                             }
                             className="inline-flex items-center gap-1 text-sm font-semibold text-orange-600 disabled:opacity-40"
                         >
-                            <Plus size={15} /> Add fare
+                            <Plus size={15} /> Add seat-specific rate
                         </button>
                     </div>
                     <div className="mt-4 space-y-3">
@@ -399,6 +473,7 @@ export default function CreateTripPage() {
                                     <select
                                         className={input}
                                         value={fare.fromStopIndex}
+                                        disabled={!fare.seatType}
                                         onChange={(event) =>
                                             setFares((current) =>
                                                 current.map((item, itemIndex) =>
@@ -425,6 +500,7 @@ export default function CreateTripPage() {
                                     <select
                                         className={input}
                                         value={fare.toStopIndex}
+                                        disabled={!fare.seatType}
                                         onChange={(event) =>
                                             setFares((current) =>
                                                 current.map((item, itemIndex) =>
@@ -495,6 +571,7 @@ export default function CreateTripPage() {
                                 <Field label="Seat type">
                                     <select
                                         value={fare.seatType}
+                                        disabled={!fare.seatType}
                                         onChange={(event) =>
                                             setFares((current) =>
                                                 current.map((item, itemIndex) =>
@@ -506,7 +583,7 @@ export default function CreateTripPage() {
                                         }
                                         className={input}
                                     >
-                                        <option value="">All seat types</option>
+                                        <option value="" disabled={Boolean(fare.seatType)}>All seat types</option>
                                         {["REGULAR", "PREMIUM", "SLEEPER", "RECLINER"].map(
                                             (type) => (
                                                 <option key={type}>{type}</option>
@@ -517,7 +594,7 @@ export default function CreateTripPage() {
                                 <button
                                     type="button"
                                     title="Remove fare"
-                                    disabled={fares.length === 1}
+                                    disabled={!fare.seatType}
                                     onClick={() =>
                                         setFares((current) =>
                                             current.filter((_, itemIndex) => itemIndex !== index),

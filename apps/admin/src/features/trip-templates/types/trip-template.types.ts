@@ -3,12 +3,19 @@ export type TripTemplateStatus = "ACTIVE" | "PAUSED" | "ARCHIVED";
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type TemplateSeatType = "REGULAR" | "PREMIUM" | "SLEEPER" | "RECLINER";
 
+export interface PickupScheduleInput {
+    location: string;
+    arrivalOffsetMinutes: number;
+    departureOffsetMinutes: number;
+}
+
 export interface TemplateStopInput {
     routeStopId: string;
     name?: string;
     latitude?: number | null;
     longitude?: number | null;
     pickupLocations: string[];
+    pickupSchedules: PickupScheduleInput[];
     arrivalOffsetMinutes: number;
     departureOffsetMinutes: number;
 }

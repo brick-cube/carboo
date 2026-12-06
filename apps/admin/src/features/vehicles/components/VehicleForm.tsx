@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, BusFront, ImagePlus, LoaderCircle, Save, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Vehicle, VehiclePayload, VehicleStatus } from "../types/vehicle.types";
-import { useCreateVehicle, useUpdateVehicle, useUpdateVehicleStatus } from "../hooks/useVehicles";
+import {
+    useApplyVehicleSeatConfiguration,
+    useCreateVehicle,
+    useUpdateVehicle,
+    useUpdateVehicleStatus,
+} from "../hooks/useVehicles";
 import { useSeatConfigurations } from "../../seat-configurations/hooks/useSeatConfigurations";
 import { getVehicleErrorMessage } from "../utils/vehicle.utils";
 import api from "../../../lib/api";
@@ -12,6 +17,7 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
     const createMutation = useCreateVehicle();
     const updateMutation = useUpdateVehicle();
     const updateStatusMutation = useUpdateVehicleStatus();
+    const applyConfigurationMutation = useApplyVehicleSeatConfiguration();
     const isEdit = Boolean(vehicle);
     const { data: configurationsData, isLoading: configurationsLoading } = useSeatConfigurations({
         page: 1,
@@ -33,8 +39,13 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
     });
     const [uploadingImage, setUploadingImage] = useState(false);
     const [imageError, setImageError] = useState("");
+    const [submitError, setSubmitError] = useState("");
     const mutation = isEdit ? updateMutation : createMutation;
-    const busy = mutation.isPending || updateStatusMutation.isPending || uploadingImage;
+    const busy =
+        mutation.isPending ||
+        updateStatusMutation.isPending ||
+        applyConfigurationMutation.isPending ||
+        uploadingImage;
 
     useEffect(() => {
         if (!vehicle) return;
@@ -113,12 +124,22 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                 .map((item) => item.trim())
                 .filter(Boolean),
             images: form.imageUrl.trim() ? [form.imageUrl.trim()] : [],
-            ...(!isEdit ? { seatConfigurationId: form.seatConfigurationId || null } : {}),
+        ...(!isEdit ? { seatConfigurationId: form.seatConfigurationId || null } : {}),
         };
 
+        setSubmitError("");
         try {
             if (vehicle) {
                 await updateMutation.mutateAsync({ id: vehicle.id, payload });
+                if (
+                    form.seatConfigurationId &&
+                    form.seatConfigurationId !== vehicle.seatConfigurationId
+                ) {
+                    await applyConfigurationMutation.mutateAsync({
+                        id: vehicle.id,
+                        seatConfigurationId: form.seatConfigurationId,
+                    });
+                }
                 if (form.status !== vehicle.status) {
                     await updateStatusMutation.mutateAsync({ id: vehicle.id, status: form.status });
                 }
@@ -127,12 +148,12 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                 const created = await createMutation.mutateAsync(payload);
                 navigate(`/vehicles/${created.id}`);
             }
-        } catch {
-            // Error is shown from mutation state below.
+        } catch (error) {
+            setSubmitError(getVehicleErrorMessage(error, "Could not save vehicle changes."));
         }
     }
 
-    const error = mutation.error ? getVehicleErrorMessage(mutation.error) : null;
+    const error = submitError || (mutation.error ? getVehicleErrorMessage(mutation.error) : null);
     const configurations = configurationsData?.items ?? [];
 
     return (
@@ -242,13 +263,13 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                 </div>
             </section>
 
-            {!isEdit && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
                     <div className="mb-5">
                         <h2 className="font-semibold text-slate-900">Seat configuration</h2>
                         <p className="mt-1 text-sm text-slate-500">
-                            Choose a reusable layout. The API copies its seats into this vehicle as
-                            an independent snapshot.
+                            {isEdit
+                                ? "Choose a reusable layout to replace this vehicle’s seat layout. The current layout stays in place unless you select another configuration."
+                                : "Choose a reusable layout. The API copies its seats into this vehicle as an independent snapshot."}
                         </p>
                     </div>
                     <Field label="Reusable configuration">
@@ -258,12 +279,20 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                             className={inputClass}
                             disabled={configurationsLoading}
                         >
-                            <option value="">Create vehicle without a seat layout</option>
+                            <option value="">
+                                {isEdit ? "Keep current seat layout" : "Create vehicle without a seat layout"}
+                            </option>
+                            {isEdit && vehicle?.seatConfigurationId &&
+                                !configurations.some((item) => item.id === vehicle.seatConfigurationId) && (
+                                    <option value={vehicle.seatConfigurationId}>
+                                        {vehicle.seatConfiguration?.name ?? "Current configuration"} · current layout
+                                    </option>
+                                )}
                             {configurations.map((configuration) => (
                                 <option key={configuration.id} value={configuration.id}>
                                     {configuration.name} ·{" "}
-                                    {configuration.seats?.length ??
-                                        configuration._count?.seats ??
+                                    {configuration._count?.seats ??
+                                        configuration.seats?.length ??
                                         0}{" "}
                                     seats
                                 </option>
@@ -272,8 +301,9 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                     </Field>
                     {form.seatConfigurationId && (
                         <p className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                            This configuration will be copied to the vehicle. Later template changes
-                            will not automatically alter this vehicle.
+                            {isEdit
+                                ? "Saving will replace this vehicle’s seat layout with a copy of the selected configuration."
+                                : "This configuration will be copied to the vehicle. Later template changes will not automatically alter this vehicle."}
                         </p>
                     )}
                     {configurations.length === 0 && !configurationsLoading && (
@@ -282,8 +312,7 @@ export default function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                             assign a layout later.
                         </p>
                     )}
-                </section>
-            )}
+            </section>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
                 <h2 className="font-semibold text-slate-900">Amenities and images</h2>

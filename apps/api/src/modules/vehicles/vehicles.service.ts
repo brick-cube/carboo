@@ -210,6 +210,8 @@ const vehicleInclude = {
         select: {
             id: true,
             name: true,
+            canvasWidth: true,
+            canvasHeight: true,
         },
     },
     _count: {
@@ -414,6 +416,8 @@ export async function getVehicle(id: string) {
                 select: {
                     id: true,
                     name: true,
+                    canvasWidth: true,
+                    canvasHeight: true,
                 },
             },
             seats: {
@@ -579,6 +583,8 @@ export async function getVehicleSeats(id: string) {
                 select: {
                     id: true,
                     name: true,
+                    canvasWidth: true,
+                    canvasHeight: true,
                 },
             },
 

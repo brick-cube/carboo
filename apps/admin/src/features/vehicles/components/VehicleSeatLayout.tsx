@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Armchair, DoorOpen, LayoutGrid } from "lucide-react";
 import type { VehicleSeat } from "../types/vehicle.types";
 
@@ -15,14 +16,34 @@ export default function VehicleSeatLayout({
     selectedSeatId,
     onSelect,
     editable = false,
+    canvasWidth: configuredWidth,
+    canvasHeight: configuredHeight,
 }: {
     seats: VehicleSeat[];
     selectedSeatId?: string;
     onSelect?: (seat: VehicleSeat) => void;
     editable?: boolean;
+    canvasWidth?: number;
+    canvasHeight?: number;
 }) {
-    const maxX = Math.max(600, ...seats.map((seat) => seat.x + seat.width + 24));
-    const maxY = Math.max(420, ...seats.map((seat) => seat.y + seat.height + 24));
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const [availableWidth, setAvailableWidth] = useState(0);
+    const contentWidth = Math.max(300, ...seats.map((seat) => seat.x + seat.width + 24));
+    const contentHeight = Math.max(400, ...seats.map((seat) => seat.y + seat.height + 24));
+    const canvasWidth = configuredWidth || contentWidth;
+    const canvasHeight = configuredHeight || contentHeight;
+    const scale = Math.min(1, availableWidth > 0 ? availableWidth / canvasWidth : 1);
+
+    useEffect(() => {
+        const element = viewportRef.current;
+        if (!element) return;
+        const measure = () => setAvailableWidth(Math.max(0, element.clientWidth - 24));
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
+
     return (
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -34,10 +55,10 @@ export default function VehicleSeatLayout({
                     <LayoutGrid size={13} /> {seats.length} total seats
                 </span>
             </div>
-            <div className="overflow-auto rounded-xl border border-slate-200 bg-white p-3">
+            <div ref={viewportRef} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3">
                 <div
                     className="relative mx-auto rounded-[42px] border-2 border-slate-300 bg-slate-50/80"
-                    style={{ width: maxX, height: maxY, maxWidth: "100%" }}
+                    style={{ width: canvasWidth * scale, height: canvasHeight * scale }}
                 >
                     <div className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-200 px-5 py-1 text-[10px] font-bold tracking-[0.2em] text-slate-500 uppercase">
                         Front
@@ -58,10 +79,10 @@ export default function VehicleSeatLayout({
                                 title={`${seat.seatNumber} · ${seat.seatType}${seat.isBookable ? "" : " · Not bookable"}`}
                                 className={`absolute flex flex-col items-center justify-center rounded-lg border text-[10px] font-bold shadow-sm transition ${seatTone[seat.seatType] ?? seatTone.REGULAR} ${selectedSeatId === seat.id ? "z-10 outline outline-2 outline-offset-2 outline-orange-500" : "hover:z-10 hover:brightness-95"} ${!seat.isActive ? "opacity-40" : ""}`}
                                 style={{
-                                    left: seat.x,
-                                    top: seat.y,
-                                    width: seat.width,
-                                    height: seat.height,
+                                    left: seat.x * scale,
+                                    top: seat.y * scale,
+                                    width: seat.width * scale,
+                                    height: seat.height * scale,
                                     transform: `rotate(${seat.rotation}deg)`,
                                 }}
                             >

@@ -4,10 +4,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { useArchiveSeatConfiguration, useSeatConfigurations } from "../hooks/useSeatConfigurations";
 import type { SeatConfiguration } from "../types/seat-configuration.types";
 import { getApiErrorMessage } from "../../../lib/error-message";
+import { DEFAULT_CANVAS } from "../utils/seat-layout.utils";
 
 function MiniLayout({ configuration }: { configuration: SeatConfiguration }) {
-    const width = configuration.canvasWidth || 360;
-    const height = configuration.canvasHeight || 760;
+    const width = configuration.canvasWidth || DEFAULT_CANVAS.width;
+    const height = configuration.canvasHeight || DEFAULT_CANVAS.height;
     const scale = Math.min(120 / width, 142 / height);
     return (
         <div

@@ -19,12 +19,19 @@ const tripStatusSchema = z.enum([
   "CANCELLED",
 ]);
 
+const pickupScheduleSchema = z.object({
+  location: z.string().trim().min(2).max(250),
+  arrivalOffsetMinutes: z.number().int().min(0),
+  departureOffsetMinutes: z.number().int().min(0),
+});
+
 const stopSchema = z.object({
   routeStopId: z.string().uuid().optional().nullable(),
   name: z.string().trim().min(1).max(150),
   latitude: z.number().min(-90).max(90).optional().nullable(),
   longitude: z.number().min(-180).max(180).optional().nullable(),
   pickupLocations: z.array(z.string().trim().min(2).max(250)).max(20).default([]),
+  pickupSchedules: z.array(pickupScheduleSchema).max(20).default([]),
   arrivalOffsetMinutes: z.number().int().min(0).optional().nullable(),
   departureOffsetMinutes: z.number().int().min(0).optional().nullable(),
 });
@@ -85,7 +92,71 @@ export const createTripSchema = z.object({
     });
   }
 
+  for (let fromStopIndex = 0; fromStopIndex < data.stops.length - 1; fromStopIndex += 1) {
+    for (let toStopIndex = fromStopIndex + 1; toStopIndex < data.stops.length; toStopIndex += 1) {
+      if (!data.fares.some((fare) =>
+        fare.fromStopIndex === fromStopIndex &&
+        fare.toStopIndex === toStopIndex &&
+        !fare.seatType,
+      )) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fares"],
+          message: `Add an all-seat default fare from stop ${fromStopIndex + 1} to stop ${toStopIndex + 1}`,
+        });
+      }
+    }
+  }
+
   data.stops.forEach((stop, index) => {
+    if (stop.pickupLocations.length !== stop.pickupSchedules.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["stops", index, "pickupSchedules"],
+        message: "Set arrival and departure offsets for every pickup location",
+      });
+    }
+    let previousPickupDeparture = -1;
+    stop.pickupSchedules.forEach((schedule, pickupIndex) => {
+      if (index === 0 && pickupIndex === 0 && schedule.arrivalOffsetMinutes !== 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["stops", index, "pickupSchedules", pickupIndex, "arrivalOffsetMinutes"],
+          message: "The first pickup location arrival offset must be zero",
+        });
+      }
+      if (schedule.location !== stop.pickupLocations[pickupIndex]) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["stops", index, "pickupSchedules", pickupIndex, "location"],
+          message: "Pickup schedule must match the route pickup location order",
+        });
+      }
+      if (schedule.arrivalOffsetMinutes < previousPickupDeparture) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["stops", index, "pickupSchedules", pickupIndex, "arrivalOffsetMinutes"],
+          message: "Pickup location offsets must be in ascending order",
+        });
+      }
+      if (schedule.departureOffsetMinutes < schedule.arrivalOffsetMinutes) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["stops", index, "pickupSchedules", pickupIndex, "departureOffsetMinutes"],
+          message: "Pickup departure cannot be before its arrival",
+        });
+      }
+      const durationMinutes = (data.endsAt.getTime() - data.startsAt.getTime()) / 60_000;
+      if (schedule.departureOffsetMinutes > durationMinutes) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["stops", index, "pickupSchedules", pickupIndex, "departureOffsetMinutes"],
+          message: "Pickup location offset cannot exceed trip duration",
+        });
+      }
+      previousPickupDeparture = schedule.departureOffsetMinutes;
+    });
+
     if (
       stop.arrivalOffsetMinutes != null &&
       stop.departureOffsetMinutes != null &&
@@ -132,7 +203,63 @@ export const updateTripDetailsSchema = z.object({
     ctx.addIssue({ code: "custom", path: ["fares"], message: "Duplicate fare combinations are not allowed" });
   }
 
+  for (let fromStopIndex = 0; fromStopIndex < data.stops.length - 1; fromStopIndex += 1) {
+    for (let toStopIndex = fromStopIndex + 1; toStopIndex < data.stops.length; toStopIndex += 1) {
+      if (!data.fares.some((fare) =>
+        fare.fromStopIndex === fromStopIndex &&
+        fare.toStopIndex === toStopIndex &&
+        !fare.seatType,
+      )) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fares"],
+          message: `Add an all-seat default fare from stop ${fromStopIndex + 1} to stop ${toStopIndex + 1}`,
+        });
+      }
+    }
+  }
+
   data.stops.forEach((stop, index) => {
+    if (stop.pickupLocations.length !== stop.pickupSchedules.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["stops", index, "pickupSchedules"],
+        message: "Set arrival and departure offsets for every pickup location",
+      });
+    }
+    let previousPickupDeparture = -1;
+    stop.pickupSchedules.forEach((schedule, pickupIndex) => {
+      if (index === 0 && pickupIndex === 0 && schedule.arrivalOffsetMinutes !== 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["stops", index, "pickupSchedules", pickupIndex, "arrivalOffsetMinutes"],
+          message: "The first pickup location arrival offset must be zero",
+        });
+      }
+      if (schedule.location !== stop.pickupLocations[pickupIndex]) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["stops", index, "pickupSchedules", pickupIndex, "location"],
+          message: "Pickup schedule must match the route pickup location order",
+        });
+      }
+      if (schedule.arrivalOffsetMinutes < previousPickupDeparture) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["stops", index, "pickupSchedules", pickupIndex, "arrivalOffsetMinutes"],
+          message: "Pickup location offsets must be in ascending order",
+        });
+      }
+      if (schedule.departureOffsetMinutes < schedule.arrivalOffsetMinutes) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["stops", index, "pickupSchedules", pickupIndex, "departureOffsetMinutes"],
+          message: "Pickup departure cannot be before its arrival",
+        });
+      }
+      previousPickupDeparture = schedule.departureOffsetMinutes;
+    });
+
     if (stop.arrivalOffsetMinutes != null && stop.departureOffsetMinutes != null && stop.departureOffsetMinutes < stop.arrivalOffsetMinutes) {
       ctx.addIssue({ code: "custom", path: ["stops", index, "departureOffsetMinutes"], message: "Departure offset cannot be earlier than arrival offset" });
     }

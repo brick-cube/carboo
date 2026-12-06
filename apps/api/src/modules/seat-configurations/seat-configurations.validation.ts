@@ -65,7 +65,7 @@ const layoutObjectSchema = z.object({
   name: z.string().trim().min(2).max(100),
   description: z.string().trim().max(1000).nullable().optional(),
 
-  canvasWidth: z.number().int().min(100).max(3000).default(600),
+  canvasWidth: z.number().int().min(100).max(3000).default(300),
   canvasHeight: z.number().int().min(100).max(3000).default(400),
 
   seats: z.array(seatSchema).default([]),

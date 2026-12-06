@@ -14,14 +14,26 @@ export function TemplateStopsEditor({ route, stops, onChange }: Props) {
             route.stops
                 .slice()
                 .sort((a, b) => a.stopIndex - b.stopIndex)
-                .map((stop, index) => ({
-                    routeStopId: stop.id,
-                    pickupLocations: stop.pickupLocations ?? [],
-                    arrivalOffsetMinutes:
-                        index === 0 ? 0 : (stops[index]?.arrivalOffsetMinutes ?? index * 60),
-                    departureOffsetMinutes:
-                        index === 0 ? 0 : (stops[index]?.departureOffsetMinutes ?? index * 60),
-                })),
+                .map((stop, index) => {
+                    const current = stops.find((item) => item.routeStopId === stop.id);
+                    const pickupLocations = stop.pickupLocations ?? [];
+                    const pickupSchedules = pickupLocations.map((location, locationIndex) => {
+                        const saved = current?.pickupSchedules.find((item) => item.location === location);
+                        const arrival = saved?.arrivalOffsetMinutes ?? index * 60 + locationIndex * 10;
+                        return {
+                            location,
+                            arrivalOffsetMinutes: arrival,
+                            departureOffsetMinutes: saved?.departureOffsetMinutes ?? arrival + 5,
+                        };
+                    });
+                    return {
+                        routeStopId: stop.id,
+                        pickupLocations,
+                        pickupSchedules,
+                        arrivalOffsetMinutes: pickupSchedules[0]?.arrivalOffsetMinutes ?? current?.arrivalOffsetMinutes ?? index * 60,
+                        departureOffsetMinutes: pickupSchedules.at(-1)?.departureOffsetMinutes ?? current?.departureOffsetMinutes ?? index * 60,
+                    };
+                }),
         );
         // Reset stop references only when the selected route changes.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -46,9 +58,29 @@ export function TemplateStopsEditor({ route, stops, onChange }: Props) {
                 const value = stops.find((s) => s.routeStopId === stop.id) ?? {
                     routeStopId: stop.id,
                     pickupLocations: stop.pickupLocations ?? [],
+                    pickupSchedules: (stop.pickupLocations ?? []).map((location, locationIndex) => ({
+                        location,
+                        arrivalOffsetMinutes: index * 60 + locationIndex * 10,
+                        departureOffsetMinutes: index * 60 + locationIndex * 10 + 5,
+                    })),
                     arrivalOffsetMinutes: index * 60,
                     departureOffsetMinutes: index * 60,
                 };
+                const pickupSchedules = (stop.pickupLocations ?? []).map((location, locationIndex) => {
+                    const existing = value.pickupSchedules?.find((schedule) => schedule.location === location);
+                    const arrivalOffsetMinutes = existing?.arrivalOffsetMinutes ?? index * 60 + locationIndex * 10;
+                    return {
+                        location,
+                        arrivalOffsetMinutes,
+                        departureOffsetMinutes: existing?.departureOffsetMinutes ?? arrivalOffsetMinutes + 5,
+                    };
+                });
+                const savePickupSchedules = (next: typeof pickupSchedules) =>
+                    set({
+                        pickupSchedules: next,
+                        arrivalOffsetMinutes: next[0]?.arrivalOffsetMinutes ?? value.arrivalOffsetMinutes,
+                        departureOffsetMinutes: next.at(-1)?.departureOffsetMinutes ?? value.departureOffsetMinutes,
+                    });
                 const currentIndex = stops.findIndex((s) => s.routeStopId === stop.id);
                 const set = (patch: Partial<TemplateStopInput>) => {
                     if (currentIndex < 0) onChange([...stops, { ...value, ...patch }]);
@@ -57,7 +89,7 @@ export function TemplateStopsEditor({ route, stops, onChange }: Props) {
                 return (
                     <div
                         key={stop.id}
-                        className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[minmax(0,1fr)_140px_140px] sm:items-center"
+                        className="grid gap-3 rounded-lg border border-slate-200 p-3"
                     >
                         <div className="flex min-w-0 items-start gap-3">
                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-50 text-xs font-bold text-orange-700">
@@ -75,39 +107,91 @@ export function TemplateStopsEditor({ route, stops, onChange }: Props) {
                             </div>
                             <MapPin size={15} className="ml-auto shrink-0 text-slate-300" />
                         </div>
-                        <label className="space-y-1">
-                            <span className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                                <Clock3 size={12} /> Arrival offset (min)
-                            </span>
-                            <input
-                                type="number"
-                                min={0}
-                                value={value.arrivalOffsetMinutes}
-                                disabled={index === 0}
-                                onChange={(e) =>
-                                    set({ arrivalOffsetMinutes: Number(e.target.value) })
-                                }
-                                className={inputClass}
-                            />
-                        </label>
-                        <label className="space-y-1">
-                            <span className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                                <Clock3 size={12} /> Departure offset (min)
-                            </span>
-                            <input
-                                type="number"
-                                min={0}
-                                value={value.departureOffsetMinutes}
-                                onChange={(e) =>
-                                    set({ departureOffsetMinutes: Number(e.target.value) })
-                                }
-                                className={inputClass}
-                            />
-                        </label>
+                        {pickupSchedules.length ? (
+                            <div className="space-y-2 border-t border-slate-100 pt-3">
+                                <p className="text-[11px] font-semibold text-slate-600">
+                                    Pickup location schedule · minutes from trip departure
+                                </p>
+                                {pickupSchedules.map((schedule, locationIndex) => (
+                                    <div
+                                        key={`${stop.id}-${schedule.location}`}
+                                        className="grid gap-3 rounded-lg bg-slate-50 p-2.5 sm:grid-cols-[minmax(0,1fr)_140px_140px] sm:items-center"
+                                    >
+                                        <p className="truncate text-xs font-medium text-slate-700">
+                                            {schedule.location}
+                                        </p>
+                                        <OffsetField
+                                            label="Arrival offset (min)"
+                                            value={schedule.arrivalOffsetMinutes}
+                                            disabled={index === 0 && locationIndex === 0}
+                                            onChange={(arrivalOffsetMinutes) =>
+                                                savePickupSchedules(pickupSchedules.map((item, i) =>
+                                                    i === locationIndex
+                                                        ? { ...item, arrivalOffsetMinutes }
+                                                        : item,
+                                                ))
+                                            }
+                                        />
+                                        <OffsetField
+                                            label="Departure offset (min)"
+                                            value={schedule.departureOffsetMinutes}
+                                            onChange={(departureOffsetMinutes) =>
+                                                savePickupSchedules(pickupSchedules.map((item, i) =>
+                                                    i === locationIndex
+                                                        ? { ...item, departureOffsetMinutes }
+                                                        : item,
+                                                ))
+                                            }
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <OffsetField
+                                    label="Arrival offset (min)"
+                                    value={value.arrivalOffsetMinutes}
+                                    disabled={index === 0}
+                                    onChange={(arrivalOffsetMinutes) => set({ arrivalOffsetMinutes })}
+                                />
+                                <OffsetField
+                                    label="Departure offset (min)"
+                                    value={value.departureOffsetMinutes}
+                                    onChange={(departureOffsetMinutes) => set({ departureOffsetMinutes })}
+                                />
+                            </div>
+                        )}
                     </div>
                 );
             })}
         </div>
+    );
+}
+function OffsetField({
+    label,
+    value,
+    disabled = false,
+    onChange,
+}: {
+    label: string;
+    value: number;
+    disabled?: boolean;
+    onChange: (value: number) => void;
+}) {
+    return (
+        <label className="space-y-1">
+            <span className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <Clock3 size={12} /> {label}
+            </span>
+            <input
+                type="number"
+                min={0}
+                value={value}
+                disabled={disabled}
+                onChange={(event) => onChange(Number(event.target.value))}
+                className={inputClass}
+            />
+        </label>
     );
 }
 const inputClass =

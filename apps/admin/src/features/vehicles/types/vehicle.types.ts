@@ -47,7 +47,12 @@ export interface Vehicle {
     description?: string | null;
     status: VehicleStatus;
     seatConfigurationId?: string | null;
-    seatConfiguration?: { id: string; name: string } | null;
+    seatConfiguration?: {
+        id: string;
+        name: string;
+        canvasWidth?: number;
+        canvasHeight?: number;
+    } | null;
     totalSeats: number;
     amenities?: unknown;
     images?: unknown;

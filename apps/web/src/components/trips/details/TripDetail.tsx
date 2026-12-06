@@ -14,6 +14,17 @@ import CheckoutRedirectScreen from "./CheckoutRedirectScreen";
 import JourneyLocationSelector from "./JourneyLocationSelector";
 import { formatCad } from "@/lib/currency";
 
+function normalizeBookingPhone(value: string) {
+    const trimmed = value.trim();
+    const digits = trimmed.replace(/\D/g, "");
+    if (trimmed.startsWith("+")) {
+        return digits.length >= 8 && digits.length <= 15 && digits[0] !== "0" ? `+${digits}` : null;
+    }
+    if (digits.length === 10) return `+1${digits}`;
+    if (digits.length === 11 && digits.startsWith("1")) return `+${digits}`;
+    return null;
+}
+
 export default function TripDetail({ id, from, to, passengers }: TripDetailProps) {
     const [trip, setTrip] = useState<Trip | null>(null),
         [selected, setSelected] = useState<string[]>([]);
@@ -150,12 +161,14 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
           })
         : (trip?.vehicle.seats ?? []);
     const fareFor = (seat: Seat) => {
-        const f = trip?.fares.find(
+        const matchingFares = trip?.fares?.filter(
             (x) =>
                 x.fromStopIndex === fromIndex &&
-                x.toStopIndex === toIndex &&
-                (x.seatType === seat.seatType || x.seatType === null),
-        );
+                x.toStopIndex === toIndex,
+        ) ?? [];
+        const f =
+            matchingFares.find((fare) => fare.seatType === seat.seatType) ??
+            matchingFares.find((fare) => fare.seatType === null);
         return f ? Number(f.amount) * Number(seat.priceMultiplier || 1) : 0;
     };
     const isAvailable = (seat: Seat) => {
@@ -239,6 +252,11 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
             setError("Enter a valid email address for your booking confirmation.");
             return;
         }
+        const normalizedPhone = normalizeBookingPhone(phone);
+        if (!normalizedPhone) {
+            setError("Enter a valid phone number. Canadian numbers can be entered as 416 555 0123 or +1 416 555 0123.");
+            return;
+        }
         if (selected.length !== passengerCount) {
             setError(`Please select ${passengerCount} seats to continue.`);
             return;
@@ -270,7 +288,7 @@ export default function TripDetail({ id, from, to, passengers }: TripDetailProps
                 })),
                 customerName: normalizedName,
                 customerEmail: normalizedEmail,
-                customerPhone: phone.trim() || undefined,
+                customerPhone: normalizedPhone,
             });
             const createdHold = result.data.data as Hold;
             window.scrollTo({ top: 0, behavior: "auto" });

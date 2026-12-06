@@ -2,7 +2,12 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Save, Armchair, AlertTriangle } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import VehicleSeatLayout from "../components/VehicleSeatLayout";
-import { useUpdateVehicleSeats, useVehicleSeats } from "../hooks/useVehicles";
+import {
+    useApplyVehicleSeatConfiguration,
+    useUpdateVehicleSeats,
+    useVehicleSeats,
+} from "../hooks/useVehicles";
+import { useSeatConfigurations } from "../../seat-configurations/hooks/useSeatConfigurations";
 import type { VehicleSeat } from "../types/vehicle.types";
 import { getVehicleErrorMessage } from "../utils/vehicle.utils";
 
@@ -10,7 +15,10 @@ export default function VehicleSeatsPage() {
     const { id = "" } = useParams();
     const query = useVehicleSeats(id);
     const mutation = useUpdateVehicleSeats();
+    const applyConfiguration = useApplyVehicleSeatConfiguration();
+    const configurationsQuery = useSeatConfigurations({ page: 1, limit: 100, isActive: true });
     const [selectedId, setSelectedId] = useState("");
+    const [selectedConfigurationId, setSelectedConfigurationId] = useState("");
     const [drafts, setDrafts] = useState<VehicleSeat[] | null>(null);
     const [error, setError] = useState("");
     const vehicle = query.data;
@@ -36,6 +44,28 @@ export default function VehicleSeatsPage() {
             setDrafts(null);
         } catch (err) {
             setError(getVehicleErrorMessage(err, "Could not update the seat layout."));
+        }
+    }
+
+    async function applySelectedConfiguration() {
+        if (!selectedConfigurationId || !vehicle || changed) return;
+        const configuration = configurationsQuery.data?.items.find(
+            (item) => item.id === selectedConfigurationId,
+        );
+        if (!configuration) return;
+        const confirmed = window.confirm(
+            `Replace ${vehicle.name}'s current seat layout with “${configuration.name}”? This cannot be undone.`,
+        );
+        if (!confirmed) return;
+
+        setError("");
+        try {
+            await applyConfiguration.mutateAsync({ id, seatConfigurationId: selectedConfigurationId });
+            setDrafts(null);
+            setSelectedId("");
+            setSelectedConfigurationId("");
+        } catch (err) {
+            setError(getVehicleErrorMessage(err, "Could not apply the seat configuration."));
         }
     }
 
@@ -81,6 +111,51 @@ export default function VehicleSeatsPage() {
                 </p>
             </div>
 
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                    <div className="min-w-0 flex-1">
+                        <h2 className="font-semibold text-slate-900">Apply a seat configuration</h2>
+                        <p className="mt-1 text-sm text-slate-500">
+                            Current configuration: {vehicle.seatConfiguration?.name ?? "Custom layout"}. Applying another configuration replaces this vehicle’s complete seat layout.
+                        </p>
+                        <label className="mt-4 block text-xs font-semibold text-slate-600">
+                            Reusable configuration
+                            <select
+                                value={selectedConfigurationId}
+                                onChange={(event) => setSelectedConfigurationId(event.target.value)}
+                                disabled={configurationsQuery.isLoading || applyConfiguration.isPending}
+                                className={inputClass}
+                            >
+                                <option value="">Select a configuration</option>
+                                {(configurationsQuery.data?.items ?? []).map((configuration) => (
+                                    <option key={configuration.id} value={configuration.id}>
+                                        {configuration.name} · {configuration._count?.seats ?? configuration.seats?.length ?? 0} seats
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        {configurationsQuery.isError && (
+                            <p role="alert" className="mt-2 text-xs text-red-600">
+                                Could not load seat configurations. Refresh and try again.
+                            </p>
+                        )}
+                        {changed && (
+                            <p className="mt-2 text-xs text-amber-700">
+                                Save or discard your current seat edits before applying a configuration.
+                            </p>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={applySelectedConfiguration}
+                        disabled={!selectedConfigurationId || changed || applyConfiguration.isPending || configurationsQuery.isLoading}
+                        className="shrink-0 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {applyConfiguration.isPending ? "Applying…" : "Apply configuration"}
+                    </button>
+                </div>
+            </section>
+
             {error && (
                 <div
                     role="alert"
@@ -93,6 +168,12 @@ export default function VehicleSeatsPage() {
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
                 <VehicleSeatLayout
                     seats={seats}
+                    {...(vehicle.seatConfiguration?.canvasWidth !== undefined
+                        ? { canvasWidth: vehicle.seatConfiguration.canvasWidth }
+                        : {})}
+                    {...(vehicle.seatConfiguration?.canvasHeight !== undefined
+                        ? { canvasHeight: vehicle.seatConfiguration.canvasHeight }
+                        : {})}
                     selectedSeatId={selectedId}
                     onSelect={(seat) => setSelectedId(seat.id ?? seat.seatNumber)}
                     editable

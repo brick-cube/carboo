@@ -5,7 +5,7 @@ import type {
     SeatType,
 } from "../types/seat-configuration.types";
 
-export const DEFAULT_CANVAS = { width: 360, height: 760 };
+export const DEFAULT_CANVAS = { width: 300, height: 400 };
 export const SEAT_WIDTH = 48;
 export const SEAT_HEIGHT = 54;
 
@@ -39,7 +39,7 @@ export function createSeat(seats: LayoutSeat[]): LayoutSeat {
     const row = Math.floor(seats.length / 3);
     const column = seats.length % 3;
     // Default 2 + aisle + 1 arrangement. The editor can move every seat freely.
-    const xPositions = [22, 86, 258];
+    const xPositions = [22, 86, 218];
     const x = xPositions[column] ?? 22;
     return {
         seatNumber: nextSeatNumber(seats),
@@ -62,7 +62,7 @@ export function createSeat(seats: LayoutSeat[]): LayoutSeat {
 
 export function createElement(type: LayoutElementType, index: number): LayoutElement {
     const defaults: Record<LayoutElementType, Pick<LayoutElement, "width" | "height">> = {
-        AISLE: { width: 42, height: 520 },
+        AISLE: { width: 42, height: 300 },
         DOOR: { width: 64, height: 28 },
         STAIRCASE: { width: 52, height: 64 },
         DRIVER_AREA: { width: 92, height: 72 },

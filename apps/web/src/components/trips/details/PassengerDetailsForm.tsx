@@ -114,10 +114,8 @@ export default function PassengerDetailsForm({
                     {/* Phone */}
                     <label className="block min-w-0">
                         <span className="text-muted mb-2 block text-[10px] font-bold tracking-[0.13em] uppercase">
-                            Phone number
-                            <span className="text-muted/60 ml-1 tracking-normal normal-case">
-                                (Optional)
-                            </span>
+                            Mobile number
+                            <span className="text-primary ml-1">*</span>
                         </span>
 
                         <div className="relative">
@@ -126,15 +124,18 @@ export default function PassengerDetailsForm({
                             </FieldIcon>
 
                             <input
+                                required
                                 type="tel"
+                                inputMode="tel"
                                 value={phone}
                                 onChange={(e) => onPhoneChange(e.target.value)}
                                 autoComplete="tel"
                                 disabled={disabled}
                                 className={inputClass}
-                                placeholder="Your phone number"
+                                placeholder="+1 416 555 0123"
                             />
                         </div>
+                        <span className="text-muted mt-1.5 block text-[11px]">Required for booking updates. Canadian numbers can be entered with or without +1.</span>
                     </label>
                 </div>
 

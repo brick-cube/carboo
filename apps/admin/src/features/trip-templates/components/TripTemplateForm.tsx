@@ -21,6 +21,43 @@ type Props = {
     isSaving: boolean;
     submitLabel: string;
 };
+
+function pickupSchedulesFor(
+    locations: string[],
+    schedules: TemplateStopInput["pickupSchedules"] | null | undefined,
+    arrivalOffsetMinutes: number,
+    departureOffsetMinutes: number,
+) {
+    return locations.map((location, index) => {
+        const existing = schedules?.find((schedule) => schedule.location === location);
+        const arrival = existing?.arrivalOffsetMinutes ?? arrivalOffsetMinutes + index * 10;
+        return {
+            location,
+            arrivalOffsetMinutes: arrival,
+            departureOffsetMinutes: existing?.departureOffsetMinutes ?? Math.max(arrival, departureOffsetMinutes + index * 10),
+        };
+    });
+}
+
+function templateStopInput(stop: TripTemplateRecord["stops"][number]): TemplateStopInput {
+    const pickupLocations = stop.pickupLocations ?? [];
+    const pickupSchedules = pickupSchedulesFor(
+        pickupLocations,
+        stop.pickupSchedules,
+        stop.arrivalOffsetMinutes ?? 0,
+        stop.departureOffsetMinutes ?? 0,
+    );
+    return {
+        routeStopId: stop.routeStopId ?? "",
+        name: stop.name,
+        latitude: stop.latitude,
+        longitude: stop.longitude,
+        pickupLocations,
+        pickupSchedules,
+        arrivalOffsetMinutes: pickupSchedules[0]?.arrivalOffsetMinutes ?? stop.arrivalOffsetMinutes ?? 0,
+        departureOffsetMinutes: pickupSchedules.at(-1)?.departureOffsetMinutes ?? stop.departureOffsetMinutes ?? 0,
+    };
+}
 export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLabel }: Props) {
     const navigate = useNavigate();
     const routesQuery = useTemplateRoutes();
@@ -48,15 +85,7 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
     );
     const [timeZone, setTimeZone] = useState(initialTemplate?.timeZone ?? "America/Toronto");
     const [stops, setStops] = useState<TemplateStopInput[]>(
-        initialTemplate?.stops?.map((s) => ({
-            routeStopId: s.routeStopId,
-            name: s.name,
-            latitude: s.latitude,
-            longitude: s.longitude,
-            pickupLocations: s.pickupLocations ?? [],
-            arrivalOffsetMinutes: s.arrivalOffsetMinutes,
-            departureOffsetMinutes: s.departureOffsetMinutes,
-        })) ?? [],
+        initialTemplate?.stops?.map(templateStopInput) ?? [],
     );
     const [fares, setFares] = useState<TemplateFareInput[]>(
         initialTemplate?.fares?.map((f) => ({
@@ -88,15 +117,7 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
         setArrivalDayOffset(initialTemplate.arrivalDayOffset);
         setTimeZone(initialTemplate.timeZone || "America/Toronto");
         setStops(
-            initialTemplate.stops.map((s) => ({
-                routeStopId: s.routeStopId,
-                name: s.name,
-                latitude: s.latitude,
-                longitude: s.longitude,
-                pickupLocations: s.pickupLocations ?? [],
-                arrivalOffsetMinutes: s.arrivalOffsetMinutes,
-                departureOffsetMinutes: s.departureOffsetMinutes,
-            })),
+            initialTemplate.stops.map(templateStopInput),
         );
         setFares(
             initialTemplate.fares.map((f) => ({
@@ -117,12 +138,23 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
             selectedRoute.stops
                 .slice()
                 .sort((a, b) => a.stopIndex - b.stopIndex)
-                .map((s, i) => ({
-                    routeStopId: s.id,
-                    pickupLocations: [],
-                    arrivalOffsetMinutes: i === 0 ? 0 : i * 60,
-                    departureOffsetMinutes: i === 0 ? 0 : i * 60,
-                })),
+                .map((s, i) => {
+                    const pickupLocations = s.pickupLocations ?? [];
+                    const baseOffset = i * 60;
+                    const pickupSchedules = pickupLocations.map((location, locationIndex) => ({
+                        location,
+                        arrivalOffsetMinutes: baseOffset + locationIndex * 10,
+                        departureOffsetMinutes: baseOffset + locationIndex * 10 + 5,
+                    }));
+                    return {
+                        routeStopId: s.id,
+                        pickupLocations,
+                        pickupSchedules,
+                        arrivalOffsetMinutes: pickupSchedules[0]?.arrivalOffsetMinutes ?? baseOffset,
+                        departureOffsetMinutes:
+                            pickupSchedules.at(-1)?.departureOffsetMinutes ?? baseOffset,
+                    };
+                }),
         );
         setFares([]);
         // Route change should reset stop schedule and fares.
@@ -143,7 +175,9 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
         if (!routeId) return setError("Select a route.");
         if (!vehicleId) return setError("Select a vehicle.");
         if (!startsOn) return setError("Choose a start date.");
-        if (arrivalDayOffset * 1440 + minutesOfDay(arrivalTime) - minutesOfDay(departureTime) <= 0)
+        const durationMinutes =
+            arrivalDayOffset * 1440 + minutesOfDay(arrivalTime) - minutesOfDay(departureTime);
+        if (durationMinutes <= 0)
             return setError(
                 "Arrival must be after departure. Choose a later arrival day if the trip is overnight.",
             );
@@ -166,6 +200,15 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
             return setError(
                 "Stop offsets must be non-negative and departure must not be before arrival.",
             );
+        if (stops.some((stop) =>
+            stop.pickupSchedules.length !== stop.pickupLocations.length ||
+            stop.pickupSchedules.some((schedule, index) =>
+                schedule.departureOffsetMinutes < schedule.arrivalOffsetMinutes ||
+                (index > 0 && schedule.arrivalOffsetMinutes < stop.pickupSchedules[index - 1]!.departureOffsetMinutes) ||
+                schedule.departureOffsetMinutes > durationMinutes,
+            ),
+        ))
+            return setError("Set valid, ordered arrival and departure offsets for each pickup location.");
         if (
             fares.some(
                 (f) =>
@@ -179,6 +222,13 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
                 "Check each fare: destination must follow origin and amount must be greater than zero.",
             );
         if (!fares.length) return setError("Add at least one fare.");
+        for (let fromStopIndex = 0; fromStopIndex < selectedRoute.stops.length - 1; fromStopIndex += 1) {
+            for (let toStopIndex = fromStopIndex + 1; toStopIndex < selectedRoute.stops.length; toStopIndex += 1) {
+                if (!fares.some((fare) => fare.fromStopIndex === fromStopIndex && fare.toStopIndex === toStopIndex && !fare.seatType)) {
+                    return setError(`Add an all-seat default fare from ${selectedRoute.stops[fromStopIndex]?.name} to ${selectedRoute.stops[toStopIndex]?.name}.`);
+                }
+            }
+        }
         try {
             const payload: TripTemplatePayload = {
                 name: name.trim(),
@@ -193,10 +243,7 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
                 arrivalTime,
                 arrivalDayOffset,
                 timeZone,
-                durationMinutes:
-                    arrivalDayOffset * 1440 +
-                    minutesOfDay(arrivalTime) -
-                    minutesOfDay(departureTime),
+                durationMinutes,
                 stops: stops.map((stop) => {
                     const routeStop = selectedRoute.stops.find(
                         (item) => item.id === stop.routeStopId,
@@ -211,6 +258,12 @@ export function TripTemplateForm({ initialTemplate, onSubmit, isSaving, submitLa
                         latitude: routeStop.latitude,
                         longitude: routeStop.longitude,
                         pickupLocations: routeStop.pickupLocations ?? [],
+                        pickupSchedules: pickupSchedulesFor(
+                            routeStop.pickupLocations ?? [],
+                            stop.pickupSchedules,
+                            stop.arrivalOffsetMinutes,
+                            stop.departureOffsetMinutes,
+                        ),
                     };
                 }),
                 fares,

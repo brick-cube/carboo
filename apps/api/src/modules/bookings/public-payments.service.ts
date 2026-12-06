@@ -4,6 +4,7 @@ import { prisma } from "../../config/database.js";
 import { env } from "../../config/env.js";
 import { AppError } from "../../common/errors/app-error.js";
 import { trySendBookingConfirmationEmail } from "./booking-emails.service.js";
+import { trySendBookingConfirmationSms } from "./booking-sms.service.js";
 
 function stripeClient() {
   if (!env.STRIPE_SECRET_KEY) throw new AppError("PAYMENTS_UNAVAILABLE", "Online payment is not configured on this server", 503);
@@ -79,6 +80,7 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string | u
       }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     await trySendBookingConfirmationEmail(booking.id);
+    await trySendBookingConfirmationSms(booking.id);
     return;
   }
   if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {

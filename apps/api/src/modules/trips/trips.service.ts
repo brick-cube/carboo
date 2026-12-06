@@ -78,6 +78,7 @@ function buildStopDates(
       latitude: stop.latitude ?? null,
       longitude: stop.longitude ?? null,
       pickupLocations: stop.pickupLocations ?? [],
+      pickupSchedules: stop.pickupSchedules as Prisma.InputJsonValue,
       scheduledArrivalAt:
         arrivalOffset === null
           ? null

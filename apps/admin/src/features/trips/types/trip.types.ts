@@ -1,6 +1,12 @@
 export type TripStatus =
     "DRAFT" | "SCHEDULED" | "BOARDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
+export interface PickupSchedule {
+    location: string;
+    arrivalOffsetMinutes: number;
+    departureOffsetMinutes: number;
+}
+
 export interface TripStop {
     id?: string;
     stopIndex: number;
@@ -13,6 +19,7 @@ export interface TripStop {
     latitude?: number | null;
     longitude?: number | null;
     pickupLocations?: string[];
+    pickupSchedules?: PickupSchedule[] | null;
 }
 
 export interface TripFare {
@@ -71,6 +78,7 @@ export interface CreateTripPayload {
         latitude?: number | null;
         longitude?: number | null;
         pickupLocations: string[];
+        pickupSchedules?: PickupSchedule[];
         arrivalOffsetMinutes: number;
         departureOffsetMinutes: number;
     }>;
@@ -92,6 +100,7 @@ export interface UpdateTripDetailsPayload {
         latitude?: number | null;
         longitude?: number | null;
         pickupLocations: string[];
+        pickupSchedules?: PickupSchedule[];
         arrivalOffsetMinutes: number;
         departureOffsetMinutes: number;
     }>;

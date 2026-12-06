@@ -4,6 +4,7 @@ import { logger } from "../../common/middleware/request-logger.js";
 import { sendTripReminderEmail, trySendBookingConfirmationEmail } from "../bookings/booking-emails.service.js";
 import { trySendCancellationEmail } from "../bookings/booking-emails.service.js";
 import { emailServiceStatus } from "../../common/utils/email.js";
+import { processPendingBookingConfirmationSms } from "../bookings/booking-sms.service.js";
 
 const BOARDING_LEAD_TIME_MS = 30 * 60 * 1000;
 const TRIP_COMPLETION_GRACE_MS = 30 * 60 * 1000;
@@ -27,6 +28,8 @@ async function updateTripStatuses() {
     for (const booking of confirmationEmails) {
       await trySendBookingConfirmationEmail(booking.id);
     }
+
+    await processPendingBookingConfirmationSms();
 
     const reminderFrom = new Date(now.getTime() + 29 * 60_000);
     const reminderTo = new Date(now.getTime() + 31 * 60_000);

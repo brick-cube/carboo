@@ -283,6 +283,7 @@ function mapTemplateStops(stops: CreateTripTemplateInput["stops"]) {
     latitude: stop.latitude ?? null,
     longitude: stop.longitude ?? null,
     pickupLocations: stop.pickupLocations ?? [],
+    pickupSchedules: stop.pickupSchedules as Prisma.InputJsonValue,
     arrivalOffsetMinutes: stop.arrivalOffsetMinutes ?? null,
     departureOffsetMinutes: stop.departureOffsetMinutes ?? null,
   }));
@@ -429,6 +430,7 @@ export async function updateTripTemplate(
     latitude: stop.latitude,
     longitude: stop.longitude,
     pickupLocations: stop.pickupLocations ?? [],
+    pickupSchedules: Array.isArray(stop.pickupSchedules) ? stop.pickupSchedules : [],
     arrivalOffsetMinutes: stop.arrivalOffsetMinutes,
     departureOffsetMinutes: stop.departureOffsetMinutes,
   }));
@@ -463,6 +465,22 @@ export async function updateTripTemplate(
         "A fare references an invalid stop combination",
         400,
       );
+    }
+  }
+
+  for (let fromStopIndex = 0; fromStopIndex < mergedStops.length - 1; fromStopIndex += 1) {
+    for (let toStopIndex = fromStopIndex + 1; toStopIndex < mergedStops.length; toStopIndex += 1) {
+      if (!mergedFares.some((fare) =>
+        fare.fromStopIndex === fromStopIndex &&
+        fare.toStopIndex === toStopIndex &&
+        !fare.seatType,
+      )) {
+        throw new AppError(
+          "MISSING_DEFAULT_FARE",
+          `Add an all-seat default fare for stop pair ${fromStopIndex + 1} to ${toStopIndex + 1}`,
+          400,
+        );
+      }
     }
   }
 
@@ -646,6 +664,7 @@ export async function generateTripsFromTemplate(
             latitude: stop.latitude,
             longitude: stop.longitude,
             pickupLocations: stop.pickupLocations ?? [],
+            pickupSchedules: Array.isArray(stop.pickupSchedules) ? stop.pickupSchedules : [],
             arrivalOffsetMinutes: stop.arrivalOffsetMinutes,
             departureOffsetMinutes: stop.departureOffsetMinutes,
           })),

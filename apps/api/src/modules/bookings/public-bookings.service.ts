@@ -65,7 +65,7 @@ export async function materializePublicTrip(templateId: string, date: string) {
 export async function createGuestSeatHold(input: {
   tripId: string; seatIds: string[]; fromStopIndex: number; toStopIndex: number;
   baggageItems?: { baggageOptionId: string; quantity: number }[];
-  customerName: string; customerEmail: string; customerPhone?: string | undefined;
+  customerName: string; customerEmail: string; customerPhone: string;
   boardingLocation?: string; droppingLocation?: string;
   userId?: string;
 }) {
@@ -123,7 +123,7 @@ export async function createGuestSeatHold(input: {
     const baggageTotal = selectedBaggage.reduce((sum, item) => sum.add(item.lineTotal), new Prisma.Decimal(0));
     const totalAmount = subtotal.add(baggageTotal);
     const expiresAt = new Date(now.getTime() + 5 * 60 * 1000);
-    const booking = await tx.booking.create({ data: { bookingCode: bookingCode(), tripId: trip.id, ...(input.userId ? { userId: input.userId } : {}), fromStopIndex: input.fromStopIndex, toStopIndex: input.toStopIndex, boardingStopName: boardingStop.name, droppingStopName: droppingStop.name, boardingLocation, droppingLocation, customerName: input.customerName, customerEmail: input.customerEmail.toLowerCase(), customerPhone: input.customerPhone ?? null, status: BookingStatus.PENDING_PAYMENT, currency: trip.currency, subtotal, totalAmount, baggageWeightKg: 10, baggagePricePerPassenger: new Prisma.Decimal(0), baggageTotal, expiresAt, baggageItems: { create: selectedBaggage.map(item => ({ baggageOptionId: item.option.id, weightKg: item.option.weightKg, pricePerItem: item.option.price, quantity: item.quantity, lineTotal: item.lineTotal, currency: item.option.currency })) } } });
+    const booking = await tx.booking.create({ data: { bookingCode: bookingCode(), tripId: trip.id, ...(input.userId ? { userId: input.userId } : {}), fromStopIndex: input.fromStopIndex, toStopIndex: input.toStopIndex, boardingStopName: boardingStop.name, droppingStopName: droppingStop.name, boardingLocation, droppingLocation, customerName: input.customerName, customerEmail: input.customerEmail.toLowerCase(), customerPhone: input.customerPhone, status: BookingStatus.PENDING_PAYMENT, currency: trip.currency, subtotal, totalAmount, baggageWeightKg: 10, baggagePricePerPassenger: new Prisma.Decimal(0), baggageTotal, expiresAt, baggageItems: { create: selectedBaggage.map(item => ({ baggageOptionId: item.option.id, weightKg: item.option.weightKg, pricePerItem: item.option.price, quantity: item.quantity, lineTotal: item.lineTotal, currency: item.option.currency })) } } });
     const lock = await tx.seatLock.create({ data: { tripId: trip.id, bookingId: booking.id, status: SeatLockStatus.ACTIVE, expiresAt } });
     const bookingSeats = await Promise.all(farePrices.map(item => tx.bookingSeat.create({ data: { bookingId: booking.id, vehicleSeatId: item.seat.id, seatNumber: item.seat.seatNumber, seatLabel: item.seat.label, seatType: item.seat.seatType, fromStopIndex: input.fromStopIndex, toStopIndex: input.toStopIndex, unitPrice: item.unit, lineTotal: item.unit, currency: trip.currency } })));
     const changed = await tx.tripSeatSegment.updateMany({ where: { id: { in: inventory.map(row => row.id) }, status: TripSeatSegmentStatus.AVAILABLE }, data: { status: TripSeatSegmentStatus.LOCKED, lockId: lock.id } });

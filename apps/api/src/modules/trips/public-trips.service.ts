@@ -65,7 +65,12 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
     const route = routeMatch(trip.stops);
     if (!route) continue;
     const matchingFares = trip.fares.filter(f => f.fromStopIndex === route.fromIndex && f.toStopIndex === route.toIndex);
-    const fare = matchingFares.length ? Math.min(...matchingFares.map(f => Number(f.amount))) : null;
+    const defaultFare = matchingFares.find((item) => !item.seatType);
+    const fare = defaultFare
+      ? Number(defaultFare.amount)
+      : matchingFares.length
+        ? Math.min(...matchingFares.map(f => Number(f.amount)))
+        : null;
     if (fare === null) continue;
     const seatsPerSegment = Array.from({ length: route.toIndex - route.fromIndex }, (_, offset) => {
       const segment = route.fromIndex + offset;
@@ -73,7 +78,7 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
     });
     const availableSeats = Math.min(...seatsPerSegment);
     if (availableSeats < input.passengers) continue;
-    results.push({ id: trip.id, kind: "trip", tripId: trip.id, routeId: trip.route?.id, routeName: trip.route?.name, vehicleName: trip.vehicle.name, vehicleType: trip.vehicle.vehicleType, vehicleImage: Array.isArray(trip.vehicle.images) ? trip.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt: trip.startsAt, endsAt: trip.endsAt, timeZone: trip.timeZone, fromStop: trip.stops[route.fromIndex]?.name, toStop: trip.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: matchingFares[0]?.currency ?? "CAD", availableSeats, passengers: input.passengers, status: trip.status, templateId: trip.templateId });
+    results.push({ id: trip.id, kind: "trip", tripId: trip.id, routeId: trip.route?.id, routeName: trip.route?.name, vehicleName: trip.vehicle.name, vehicleType: trip.vehicle.vehicleType, vehicleImage: Array.isArray(trip.vehicle.images) ? trip.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt: trip.startsAt, endsAt: trip.endsAt, timeZone: trip.timeZone, fromStop: trip.stops[route.fromIndex]?.name, toStop: trip.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: defaultFare?.currency ?? matchingFares[0]?.currency ?? "CAD", availableSeats, passengers: input.passengers, status: trip.status, templateId: trip.templateId });
   }
 
   for (const template of templates) {
@@ -85,7 +90,12 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
     const route = routeMatch(template.stops);
     if (!route) continue;
     const matchingFares = template.fares.filter(f => f.fromStopIndex === route.fromIndex && f.toStopIndex === route.toIndex);
-    const fare = matchingFares.length ? Math.min(...matchingFares.map(f => Number(f.amount))) : null;
+    const defaultFare = matchingFares.find((item) => !item.seatType);
+    const fare = defaultFare
+      ? Number(defaultFare.amount)
+      : matchingFares.length
+        ? Math.min(...matchingFares.map(f => Number(f.amount)))
+        : null;
     if (fare === null || template.vehicle.seats.length < input.passengers) continue;
     const arrivalDate = new Date(`${input.date}T00:00:00.000Z`);
     arrivalDate.setUTCDate(arrivalDate.getUTCDate() + template.arrivalDayOffset);
@@ -97,7 +107,7 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
       trip.endsAt > startsAt,
     );
     if (vehicleConflict) continue;
-    results.push({ id: `template:${template.id}:${input.date}`, kind: "template", templateId: template.id, date: input.date, routeId: template.route.id, routeName: template.route.name, vehicleName: template.vehicle.name, vehicleType: template.vehicle.vehicleType, vehicleImage: Array.isArray(template.vehicle.images) ? template.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt, endsAt, timeZone: template.timeZone, fromStop: template.stops[route.fromIndex]?.name, toStop: template.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: matchingFares[0]?.currency ?? template.defaultCurrency, availableSeats: template.vehicle.seats.length, passengers: input.passengers, status: "SCHEDULED" });
+    results.push({ id: `template:${template.id}:${input.date}`, kind: "template", templateId: template.id, date: input.date, routeId: template.route.id, routeName: template.route.name, vehicleName: template.vehicle.name, vehicleType: template.vehicle.vehicleType, vehicleImage: Array.isArray(template.vehicle.images) ? template.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt, endsAt, timeZone: template.timeZone, fromStop: template.stops[route.fromIndex]?.name, toStop: template.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: defaultFare?.currency ?? matchingFares[0]?.currency ?? template.defaultCurrency, availableSeats: template.vehicle.seats.length, passengers: input.passengers, status: "SCHEDULED" });
   }
 
   // Relevance first, then predictable departure order. Never return arbitrary/random listings.

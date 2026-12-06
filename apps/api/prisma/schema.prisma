@@ -201,7 +201,7 @@ model SeatConfiguration {
   description String?
 
   // Dimensions of the visual seat-layout editor.
-  canvasWidth  Int @default(600)
+  canvasWidth  Int @default(300)
   canvasHeight Int @default(400)
 
   isActive Boolean @default(true)
@@ -489,6 +489,7 @@ model TripTemplateStop {
   latitude  Float?
   longitude Float?
   pickupLocations String[] @default([])
+  pickupSchedules Json @default("[]")
 
   // Minutes relative to the trip's departure time.
   arrivalOffsetMinutes   Int?
@@ -596,6 +597,7 @@ model TripStop {
   latitude  Float?
   longitude Float?
   pickupLocations String[] @default([])
+  pickupSchedules Json @default("[]")
 
   scheduledArrivalAt   DateTime? @db.Timestamptz(6)
   scheduledDepartureAt DateTime? @db.Timestamptz(6)
@@ -779,6 +781,7 @@ model Booking {
   confirmedAt DateTime? @db.Timestamptz(6)
   cancelledAt DateTime? @db.Timestamptz(6)
   confirmationEmailSentAt DateTime? @db.Timestamptz(6)
+  confirmationSmsSentAt   DateTime? @db.Timestamptz(6)
   reminderEmailSentAt DateTime? @db.Timestamptz(6)
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Restrict)

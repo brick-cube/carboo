@@ -91,23 +91,35 @@ export default function TripDetailsPage() {
                                             <p className="font-semibold text-slate-800">
                                                 {stop.name}
                                             </p>
-                                            {stop.pickupLocations?.length ? (
-                                                <p className="mt-1 text-xs text-orange-700">
-                                                    Pickup locations: {stop.pickupLocations.join(" · ")}
-                                                </p>
-                                            ) : null}
-                                            <p className="mt-1 text-xs text-slate-500">
-                                                Arrival:{" "}
-                                                {formatDateTime(
-                                                    stop.scheduledArrivalAt,
-                                                    trip.timeZone,
-                                                )}{" "}
-                                                · Departure:{" "}
-                                                {formatDateTime(
-                                                    stop.scheduledDepartureAt,
-                                                    trip.timeZone,
-                                                )}
-                                            </p>
+                                            {stop.pickupLocations?.length && stop.pickupSchedules?.length ? (
+                                                <div className="mt-2 space-y-1.5">
+                                                    {stop.pickupSchedules.map((schedule) => {
+                                                        const arrival = new Date(
+                                                            new Date(trip.startsAt).getTime() + schedule.arrivalOffsetMinutes * 60_000,
+                                                        ).toISOString();
+                                                        const departure = new Date(
+                                                            new Date(trip.startsAt).getTime() + schedule.departureOffsetMinutes * 60_000,
+                                                        ).toISOString();
+                                                        return (
+                                                            <p key={schedule.location} className="text-xs text-slate-600">
+                                                                <span className="font-medium text-orange-700">{schedule.location}</span>
+                                                                <span className="ml-2">Arrival {formatDateTime(arrival, trip.timeZone)} · Departure {formatDateTime(departure, trip.timeZone)}</span>
+                                                            </p>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    {stop.pickupLocations?.length ? (
+                                                        <p className="mt-1 text-xs text-orange-700">
+                                                            Pickup locations: {stop.pickupLocations.join(" · ")}
+                                                        </p>
+                                                    ) : null}
+                                                    <p className="mt-1 text-xs text-slate-500">
+                                                        Arrival: {formatDateTime(stop.scheduledArrivalAt, trip.timeZone)} · Departure: {formatDateTime(stop.scheduledDepartureAt, trip.timeZone)}
+                                                    </p>
+                                                </>
+                                            )}
                                         </div>
                                     </li>
                                 ))}
