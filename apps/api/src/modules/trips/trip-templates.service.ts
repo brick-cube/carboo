@@ -95,6 +95,39 @@ function dateRange(fromDate: string, toDate: string) {
   return dates;
 }
 
+type PickupSchedule = {
+  location: string;
+  arrivalOffsetMinutes: number;
+  departureOffsetMinutes: number;
+};
+
+function normalizePickupSchedules(value: Prisma.JsonValue | null | undefined): PickupSchedule[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return [];
+    const schedule = entry as {
+      location?: unknown;
+      arrivalOffsetMinutes?: unknown;
+      departureOffsetMinutes?: unknown;
+    };
+    if (
+      typeof schedule.location !== "string" ||
+      schedule.location.trim().length < 2 ||
+      typeof schedule.arrivalOffsetMinutes !== "number" ||
+      typeof schedule.departureOffsetMinutes !== "number" ||
+      !Number.isInteger(schedule.arrivalOffsetMinutes) ||
+      !Number.isInteger(schedule.departureOffsetMinutes) ||
+      schedule.arrivalOffsetMinutes < 0 ||
+      schedule.departureOffsetMinutes < 0
+    ) return [];
+    return [{
+      location: schedule.location.trim(),
+      arrivalOffsetMinutes: schedule.arrivalOffsetMinutes,
+      departureOffsetMinutes: schedule.departureOffsetMinutes,
+    }];
+  });
+}
+
 function isScheduledDate(
   date: string,
   recurrenceType: "DAILY" | "WEEKLY" | "CUSTOM",
@@ -430,7 +463,7 @@ export async function updateTripTemplate(
     latitude: stop.latitude,
     longitude: stop.longitude,
     pickupLocations: stop.pickupLocations ?? [],
-    pickupSchedules: Array.isArray(stop.pickupSchedules) ? stop.pickupSchedules : [],
+    pickupSchedules: normalizePickupSchedules(stop.pickupSchedules),
     arrivalOffsetMinutes: stop.arrivalOffsetMinutes,
     departureOffsetMinutes: stop.departureOffsetMinutes,
   }));
@@ -664,7 +697,7 @@ export async function generateTripsFromTemplate(
             latitude: stop.latitude,
             longitude: stop.longitude,
             pickupLocations: stop.pickupLocations ?? [],
-            pickupSchedules: Array.isArray(stop.pickupSchedules) ? stop.pickupSchedules : [],
+            pickupSchedules: normalizePickupSchedules(stop.pickupSchedules),
             arrivalOffsetMinutes: stop.arrivalOffsetMinutes,
             departureOffsetMinutes: stop.departureOffsetMinutes,
           })),
