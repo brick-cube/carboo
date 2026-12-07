@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
                         C
                     </span>
                     <span className="text-xl font-bold tracking-tight text-zinc-950">
-                        carboo<span className="text-[#ff5a1f]">.</span>
+                        M Fly<span className="text-[#ff5a1f]">.</span>
                     </span>
                 </Link>
 

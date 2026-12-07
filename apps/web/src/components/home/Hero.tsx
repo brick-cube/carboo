@@ -75,8 +75,8 @@ export function Hero() {
 
                 {/* Search panel */}
                 <div id="search" className="relative z-20 mt-10 w-full max-w-6xl scroll-mt-28">
-                    <div className="border-primary rounded-xl border bg-white p-3 shadow-[0_20px_70px_rgba(0,0,0,0.4)] backdrop-blur-2xl md:rounded-2xl md:p-4">
-                        <SearchPanel />
+                    <div className="border-muted bg-background rounded-lg border p-3 md:p-4">
+                        <SearchPanel bgColorBlack={true} />
                     </div>
                 </div>
 

@@ -59,7 +59,7 @@ export function AccessForm({ mode }: { mode: "login" | "register" }) {
                         href="/"
                         className="inline-flex w-fit items-center text-2xl font-bold tracking-[-0.075em] text-white"
                     >
-                        Carboo<span className="text-primary">.</span>
+                        M Fly<span className="text-primary">.</span>
                     </Link>
                     <div className="mt-10 max-w-md lg:mt-0">
                         <span className="border-primary/25 bg-primary/10 text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-bold tracking-[0.16em] uppercase">
@@ -73,7 +73,7 @@ export function AccessForm({ mode }: { mode: "login" | "register" }) {
                         <p className="mt-5 max-w-sm text-sm leading-7 text-white/60">
                             {mode === "login"
                                 ? "Sign in to keep your plans close, manage bookings, and get back to the rides that move you."
-                                : "Create your Carboo account for simpler bookings, saved details, and a smoother trip every time."}
+                                : "Create your M Fly account for simpler bookings, saved details, and a smoother trip every time."}
                         </p>
                     </div>
                     <div className="mt-10 flex items-center gap-3 text-xs font-medium text-white/50 lg:mt-0">
@@ -89,7 +89,7 @@ export function AccessForm({ mode }: { mode: "login" | "register" }) {
                         <div className="mb-3 flex items-center gap-2">
                             <span className="bg-primary h-[2px] w-6" />
                             <span className="text-muted text-[10px] font-bold tracking-[0.18em] uppercase">
-                                Carboo account
+                                M Fly account
                             </span>
                         </div>
                         <h2 className="text-foreground text-3xl font-semibold tracking-[-0.06em]">
@@ -209,7 +209,7 @@ export function AccessForm({ mode }: { mode: "login" | "register" }) {
                     </form>
 
                     <p className="text-muted mt-7 text-center text-sm">
-                        {mode === "login" ? "New to Carboo?" : "Already have an account?"}{" "}
+                        {mode === "login" ? "New to M Fly?" : "Already have an account?"}{" "}
                         <Link
                             className="text-primary hover:text-primary-hover font-bold transition"
                             href={mode === "login" ? "/register" : "/login"}

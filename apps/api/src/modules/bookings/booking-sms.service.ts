@@ -35,7 +35,7 @@ export async function trySendBookingConfirmationSms(bookingId: string) {
     const route = booking.trip.route?.name ?? `${booking.boardingStopName} to ${booking.droppingStopName}`;
     const firstName = booking.customerName.trim().split(/\s+/)[0] || "there";
     const link = manageUrl(booking);
-    const sent = await sendSms(booking.customerPhone, `Hi ${firstName}, your Carboo booking ${booking.bookingCode} is confirmed (${route}). Manage your booking: ${link}`);
+    const sent = await sendSms(booking.customerPhone, `Hi ${firstName}, your M Fly booking ${booking.bookingCode} is confirmed (${route}). Manage your booking: ${link}`);
     if (!sent) await resetClaim(bookingId, claimedAt);
     return sent;
   } catch (error) {

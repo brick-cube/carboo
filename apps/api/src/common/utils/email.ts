@@ -69,12 +69,12 @@ export async function sendTestEmail(to: string) {
     const result = await transporter.sendMail({
       from: env.SMTP_FROM,
       to,
-      subject: "Carboo email settings test",
-      html: renderEmailLayout("Your email is connected", "<p style=\"margin:0\">Your Carboo SMTP settings are working. This is a test message from your admin email settings.</p>", {
-        eyebrow: "CARBOO · SETTINGS",
-        footer: "This was a test email sent from the Carboo admin settings page.",
+      subject: "M Fly email settings test",
+      html: renderEmailLayout("Your email is connected", "<p style=\"margin:0\">Your M Fly SMTP settings are working. This is a test message from your admin email settings.</p>", {
+        eyebrow: "M FLY · SETTINGS",
+        footer: "This was a test email sent from the M Fly admin settings page.",
       }),
-      text: "Your Carboo SMTP settings are working.",
+      text: "Your M Fly SMTP settings are working.",
     });
     logger.info({ messageId: result.messageId, accepted: result.accepted?.length ?? 0, rejected: result.rejected?.length ?? 0 }, "SMTP test email sent");
     if (!result.accepted?.length) {

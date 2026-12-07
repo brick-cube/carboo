@@ -192,6 +192,7 @@ export function SearchPanel({
                     disabled={origins.length === 0}
                     frontBgBlack={bgColorBlack}
                     searchable
+                    mobileDarkDropdown
                 />
             </div>
 
@@ -206,6 +207,7 @@ export function SearchPanel({
                     disabled={!from || destinations.length === 0}
                     frontBgBlack={bgColorBlack}
                     searchable
+                    mobileDarkDropdown
                 />
             </div>
 

@@ -101,10 +101,10 @@ export default function SiteHeader() {
                     {/* Logo */}
                     <Link
                         href="/"
-                        aria-label="Carboo home"
+                        aria-label="M Fly home"
                         className={`relative z-50 inline-flex shrink-0 items-center text-[27px] font-bold tracking-[-0.075em] transition-colors duration-300 md:text-[30px] ${logoColor}`}
                     >
-                        Carboo<span className="text-primary">.</span>
+                        M Fly<span className="text-primary">.</span>
                     </Link>
 
                     {/* Desktop navigation */}
@@ -211,7 +211,7 @@ export default function SiteHeader() {
                         <div className="mt-7 flex items-center gap-2">
                             <span className="bg-primary h-1.5 w-1.5 rounded-full" />
                             <span className="text-muted text-[10px] font-semibold tracking-[0.15em] uppercase">
-                                Good journeys begin with Carboo.
+                                Good journeys begin with M Fly.
                             </span>
                         </div>
                     </div>

@@ -151,7 +151,7 @@ export function TripResults({ initial }: { initial: Record<string, string> }) {
                         </p>
 
                         <p className="text-muted text-xs font-medium">
-                            Good journeys begin with Carboo.
+                            Good journeys begin with M Fly.
                         </p>
                     </div>
                 )}

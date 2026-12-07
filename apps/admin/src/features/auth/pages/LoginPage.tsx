@@ -42,7 +42,7 @@ export default function LoginPage() {
                             C
                         </span>
                         <span className="text-2xl font-bold tracking-tight text-zinc-950">
-                            carboo<span className="text-[#ff5a1f]">.</span>
+                            M Fly<span className="text-[#ff5a1f]">.</span>
                         </span>
                     </Link>
 
@@ -133,7 +133,7 @@ export default function LoginPage() {
                     </form>
 
                     <p className="mt-10 text-center text-xs text-zinc-400">
-                        Carboo Administration · Secure access
+                        M Fly Administration · Secure access
                     </p>
                 </div>
             </section>
@@ -144,7 +144,7 @@ export default function LoginPage() {
 
                 <div className="relative z-10">
                     <span className="text-sm font-semibold tracking-[0.25em] text-white/60">
-                        CARBOO / OPERATIONS
+                        M FLY / OPERATIONS
                     </span>
                 </div>
 
@@ -162,7 +162,7 @@ export default function LoginPage() {
                 </div>
 
                 <p className="relative z-10 text-xs text-white/30">
-                    © {new Date().getFullYear()} Carboo. All rights reserved.
+                    © {new Date().getFullYear()} M Fly. All rights reserved.
                 </p>
             </section>
         </main>

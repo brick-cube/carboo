@@ -51,7 +51,7 @@ export function HomeCTA() {
                     {/* Bottom strip */}
                     <div className="border-border relative z-10 mt-14 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between md:mt-20">
                         <span className="text-muted/70 text-[10px] font-semibold tracking-[0.16em] uppercase">
-                            Good journeys begin with Carboo.
+                            Good journeys begin with M Fly.
                         </span>
 
                         <div className="text-primary flex items-center gap-3">

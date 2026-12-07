@@ -75,7 +75,7 @@ export function ContactForm() {
                     <div className="pointer-events-none absolute -right-14 -top-16 size-48 rounded-full bg-primary/10 blur-3xl" />
                     <div className="relative">
                         <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-[#111]"><Mail size={21} /></span>
-                        <p className="mt-7 text-[10px] font-bold tracking-[.18em] text-primary uppercase">Carboo support</p>
+                        <p className="mt-7 text-[10px] font-bold tracking-[.18em] text-primary uppercase">M Fly support</p>
                         <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">Good journeys start with good support.</h2>
                         <p className="mt-3 text-sm leading-7 text-white/60">Whether it’s a booking question or a thought about the service, send us a message and our team will get back to you.</p>
                     </div>

@@ -5,7 +5,7 @@ import "./globals.css";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-    title: "Carboo — Better rides between cities",
+    title: "M Fly — Better rides between cities",
     description:
         "Find comfortable car and van trips across Canada. Compare departure times, fares and seats.",
 };

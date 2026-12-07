@@ -82,7 +82,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                             C
                         </span>
                         <span className="text-xl font-bold tracking-tight">
-                            carboo<span className="text-[#ff5a1f]">.</span>
+                            M Fly<span className="text-[#ff5a1f]">.</span>
                         </span>
                     </div>
 

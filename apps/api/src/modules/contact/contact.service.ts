@@ -30,12 +30,12 @@ export async function sendContactMessage(input: {
   const message = escapeHtml(input.message).replace(/\r?\n/g, "<br>");
   const content = `${renderEmailDetails([["From", name], ["Reply to", email], ["Topic", topic]])}<div style="margin-top:18px;padding:14px;border:1px solid #36342c;border-radius:10px;background-color:#151513;color:#e9e6dc;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:22px">${message}</div>`;
   const html = renderEmailLayout(`New message from ${input.name}`, content, {
-    eyebrow: "CARBOO · CONTACT",
-    footer: "This message was sent from the contact form on the Carboo website.",
+    eyebrow: "M FLY · CONTACT",
+    footer: "This message was sent from the contact form on the M Fly website.",
   });
-  const text = `New Carboo contact message\n\nFrom: ${input.name}\nEmail: ${input.email}\nTopic: ${input.topic}\n\n${input.message}`;
+  const text = `New M Fly contact message\n\nFrom: ${input.name}\nEmail: ${input.email}\nTopic: ${input.topic}\n\n${input.message}`;
 
-  await sendEmail(recipient, `Carboo contact: ${input.topic}`, html, text, {
+  await sendEmail(recipient, `M Fly contact: ${input.topic}`, html, text, {
     replyTo: input.email,
     required: true,
   });

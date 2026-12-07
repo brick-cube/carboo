@@ -42,7 +42,7 @@ export async function sendBookingConfirmationEmail(bookingId: string) {
     booking.boardingLocation ? `Pickup point: ${booking.boardingLocation}` : "",
     booking.droppingLocation ? `Drop-off point: ${booking.droppingLocation}` : "",
   ].filter(Boolean).join(". ");
-  const body = `Your Carboo booking ${booking.bookingCode} is confirmed. Route: ${route}. Departure: ${localDateTime(booking.trip.startsAt, booking.trip.timeZone)}. ${locations ? `${locations}. ` : ""}Seats: ${booking.seats.map((seat) => seat.seatNumber).join(", ")}. Manage: ${link}`;
+  const body = `Your M Fly booking ${booking.bookingCode} is confirmed. Route: ${route}. Departure: ${localDateTime(booking.trip.startsAt, booking.trip.timeZone)}. ${locations ? `${locations}. ` : ""}Seats: ${booking.seats.map((seat) => seat.seatNumber).join(", ")}. Manage: ${link}`;
   return sendEmail(booking.customerEmail, `Booking confirmed · ${booking.bookingCode}`, renderEmailLayout("Your trip is booked", content, { action: { url: link, label: "Manage booking" }, footer: "Keep your booking reference safe. This message was sent to the email address used for your booking." }), body);
 }
 
@@ -73,7 +73,7 @@ export async function sendTripReminderEmail(bookingId: string) {
   const route = booking.trip.route?.name ?? `${booking.boardingStopName} to ${booking.droppingStopName}`;
   const departure = localDateTime(booking.trip.startsAt, booking.trip.timeZone);
   const pickup = booking.boardingLocation ? `Pickup point: ${booking.boardingLocation}` : "";
-  const content = `<p style="margin:0 0 14px">Hi ${escapeHtml(booking.customerName.split(/\s+/)[0] ?? "there")}, your Carboo trip departs in about 30 minutes.</p>${renderEmailDetails([["Route", route], ["Departure", departure], ["Boarding", `${booking.boardingStopName}${pickup ? ` · ${pickup}` : ""}`], ["Seats", booking.seats.map((seat) => seat.seatNumber).join(", ")]])}`;
+  const content = `<p style="margin:0 0 14px">Hi ${escapeHtml(booking.customerName.split(/\s+/)[0] ?? "there")}, your M Fly trip departs in about 30 minutes.</p>${renderEmailDetails([["Route", route], ["Departure", departure], ["Boarding", `${booking.boardingStopName}${pickup ? ` · ${pickup}` : ""}`], ["Seats", booking.seats.map((seat) => seat.seatNumber).join(", ")]])}`;
   return sendEmail(booking.customerEmail, `Your trip departs in 30 minutes · ${booking.bookingCode}`, renderEmailLayout("Your trip is coming up", content, { action: { url: link, label: "View trip details" }, footer: "Have your booking reference ready when you board." }), `Your trip ${route} departs at ${departure}. Board at ${booking.boardingStopName}${pickup}; seats ${booking.seats.map((seat) => seat.seatNumber).join(", ")}. ${link}`);
 }
 

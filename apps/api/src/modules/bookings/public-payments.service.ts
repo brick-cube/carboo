@@ -21,7 +21,7 @@ export async function createStripeCheckout(bookingId: string) {
   const existingPayment = await prisma.payment.findFirst({ where: { bookingId, status: PaymentStatus.CHECKOUT_PENDING, checkoutUrl: { not: null } }, orderBy: { createdAt: "desc" } });
   if (existingPayment?.checkoutUrl) return { checkoutUrl: existingPayment.checkoutUrl };
   const stripe = stripeClient();
-  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = booking.seats.map(seat => ({ quantity: 1, price_data: { currency: booking.currency.toLowerCase(), unit_amount: Math.round(Number(seat.lineTotal) * 100), product_data: { name: `Carboo seat ${seat.seatNumber}` } } }));
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = booking.seats.map(seat => ({ quantity: 1, price_data: { currency: booking.currency.toLowerCase(), unit_amount: Math.round(Number(seat.lineTotal) * 100), product_data: { name: `M Fly seat ${seat.seatNumber}` } } }));
   for (const item of booking.baggageItems) {
     lineItems.push({ quantity: item.quantity, price_data: { currency: item.currency.toLowerCase(), unit_amount: Math.round(Number(item.pricePerItem) * 100), product_data: { name: `Additional baggage · ${Number(item.weightKg)} kg` } } });
   }

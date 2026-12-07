@@ -205,7 +205,7 @@ export default function AccountPage() {
                     <div className="mb-3 flex items-center gap-2">
                         <span className="bg-primary h-[2px] w-6" />
                         <span className="text-muted text-[10px] font-bold tracking-[0.18em] uppercase">
-                            Your Carboo
+                            Your M Fly
                         </span>
                     </div>
                     <h1 className="text-foreground text-4xl font-semibold tracking-[-0.06em] sm:text-5xl">

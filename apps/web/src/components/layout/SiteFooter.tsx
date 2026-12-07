@@ -12,7 +12,7 @@ export function SiteFooter() {
                             href="/"
                             className="inline-flex items-center text-[30px] font-bold tracking-[-0.075em] text-white"
                         >
-                            Carboo<span className="text-[#ffcd18]">.</span>
+                            M Fly<span className="text-[#ffcd18]">.</span>
                         </Link>
 
                         <p className="mt-4 max-w-[310px] text-[14px] leading-7 text-white/55">
@@ -95,7 +95,7 @@ export function SiteFooter() {
 
                 {/* Bottom bar */}
                 <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pt-6 text-[11px] font-medium text-white/35 sm:flex-row sm:items-center sm:justify-between">
-                    <span>© 2026 Carboo · Canada</span>
+                    <span>© 2026 M Fly · Canada</span>
 
                     <span className="tracking-wide">Travel a little better.</span>
                 </div>
