@@ -183,7 +183,21 @@ export function CustomSelect(props: CustomSelectProps) {
             }`}
         >
             {searchable && <div className={`border-border border-b p-2.5 ${mobileDarkDropdown ? "mobile-dark-search-header" : ""}`}>
-                <div className={`border-border bg-background focus-within:border-primary focus-within:ring-primary/10 flex h-10 items-center gap-2.5 rounded-lg border px-3 transition-colors focus-within:ring-2 ${mobileDarkDropdown ? "mobile-dark-search-input" : ""}`}>
+                {mobileDarkDropdown && <div className="mobile-dark-search-title-row">
+                    <span className="text-muted text-xs font-semibold">Search {label.toLowerCase()}</span>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setOpen(false);
+                            setSearch("");
+                        }}
+                        className="mobile-dark-search-close-button"
+                        aria-label={`Close ${label.toLowerCase()} search`}
+                    >
+                        <X size={19} />
+                    </button>
+                </div>}
+                <div className={`border-border bg-background focus-within:border-primary flex h-10 items-center gap-2.5 rounded-lg border px-3 transition-colors ${mobileDarkDropdown ? "mobile-dark-search-input" : ""}`}>
                     <Search size={15} className="text-muted shrink-0" />
 
                     <input
@@ -206,19 +220,6 @@ export function CustomSelect(props: CustomSelectProps) {
                             aria-label="Clear search"
                         >
                             <X size={14} />
-                        </button>
-                    )}
-                    {mobileDarkDropdown && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setOpen(false);
-                                setSearch("");
-                            }}
-                            className="mobile-dark-search-close text-muted hover:text-primary shrink-0 transition-colors"
-                            aria-label={`Close ${label.toLowerCase()} search`}
-                        >
-                            <X size={18} />
                         </button>
                     )}
                 </div>
