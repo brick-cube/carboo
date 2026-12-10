@@ -1,4 +1,4 @@
-import { Bell, Menu, Search } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
 interface HeaderProps {
