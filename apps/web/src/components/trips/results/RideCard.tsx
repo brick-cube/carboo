@@ -142,7 +142,7 @@ export function RideCard({ ride, passengers }: { ride: Ride; passengers: number 
                     <div className="flex flex-col items-end lg:items-stretch">
                         <Link
                             href={`/trips/${encodeURIComponent(ride.id)}?from=${ride.fromStopIndex}&to=${ride.toStopIndex}&passengers=${passengers}`}
-                            className="group/button bg-primary hover:bg-primary-hover flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[10px] font-bold text-[#111111] transition sm:h-10 sm:text-xs lg:w-full"
+                            className="brand-yellow-cta group/button bg-primary hover:bg-primary-hover flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[10px] font-bold text-[#111111] transition sm:h-10 sm:text-xs lg:w-full"
                         >
                             Choose ride
                             <ArrowUpRight

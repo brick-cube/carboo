@@ -39,7 +39,7 @@ export function HomeCTA() {
                         {/* CTA */}
                         <Link
                             href="/trips"
-                            className="group/button bg-primary text-background hover:bg-primary-hover inline-flex h-[54px] shrink-0 items-center justify-center gap-7 rounded-lg px-6 text-[13px] font-bold shadow-[0_8px_30px_rgba(255,205,24,0.10)] transition-all duration-300 hover:-translate-y-1 md:h-[58px] md:px-7"
+                            className="brand-yellow-cta bg-primary text-background hover:bg-primary-hover inline-flex h-[54px] shrink-0 items-center justify-center gap-7 rounded-lg px-6 text-[13px] font-bold shadow-[0_8px_30px_rgba(255,205,24,0.10)] transition-all duration-300 hover:-translate-y-1 md:h-[58px] md:px-7"
                         >
                             Find a ride
                             <span className="bg-background text-primary flex h-8 w-8 items-center justify-center rounded-md transition-transform duration-300 group-hover/button:rotate-45">

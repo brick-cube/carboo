@@ -25,8 +25,10 @@ type Sample = {
 };
 
 type Card = {
+    routeName: string;
     from: string;
     to: string;
+    via: string[];
     date: string;
     sample?: Sample;
 };
@@ -54,6 +56,7 @@ export function PopularRoutes() {
 
                         const from = stops[0]!.name;
                         const to = stops.at(-1)!.name;
+                        const via = stops.slice(1, -1).map((stop) => stop.name);
 
                         try {
                             const result = await api.get("/public/trips/search", {
@@ -66,13 +69,15 @@ export function PopularRoutes() {
                             });
 
                             return {
+                                routeName: route.name,
                                 from,
                                 to,
+                                via,
                                 date,
                                 sample: (result.data.data as Sample[])[0],
                             };
                         } catch {
-                            return { from, to, date };
+                            return { routeName: route.name, from, to, via, date };
                         }
                     }),
                 );
@@ -174,7 +179,7 @@ export function PopularRoutes() {
                     {/* Top row */}
                     <div className="flex items-center justify-between">
                         <span className="text-muted text-[10px] font-bold tracking-[0.18em] uppercase">
-                            ROUTE 0{i + 1}
+                            {route.routeName}
                         </span>
 
                         <span className="bg-primary/15 text-primary group-hover:bg-primary group-hover:text-background flex h-9 w-9 items-center justify-center rounded-lg transition-all duration-300 group-hover:rotate-45">
@@ -204,7 +209,13 @@ export function PopularRoutes() {
                                     </h3>
                                 </div>
 
-                                <div className="mt-5">
+                                {route.via.length > 0 && (
+                                    <p className="text-muted mt-2 text-xs leading-5">
+                                        Passing through <span className="text-foreground/75">{route.via.join(" · ")}</span>
+                                    </p>
+                                )}
+
+                                <div className={route.via.length > 0 ? "mt-3" : "mt-5"}>
                                     <span className="text-muted mb-1 block text-[10px] font-semibold tracking-[0.12em] uppercase">
                                         ARRIVAL
                                     </span>

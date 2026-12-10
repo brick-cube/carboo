@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowUpRight, CheckCircle2, Mail, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
 import api from "@/lib/api";
 
-const topics = ["Booking support", "Routes and service", "Website feedback", "Other"];
+const topics = ["Booking support", "Special booking", "Routes and service", "Website feedback", "Other"];
 
 export function ContactForm() {
     const [name, setName] = useState("");

@@ -56,6 +56,14 @@ a {
     text-decoration: none;
 }
 
+.brand-yellow-cta,
+.brand-yellow-cta:visited,
+.brand-yellow-cta:hover,
+.brand-yellow-cta:active,
+.brand-yellow-cta:focus-visible {
+    color: #000 !important;
+}
+
 button,
 input,
 select,
