@@ -9,6 +9,10 @@ import { formatCad } from "@/lib/currency";
 type Option = {
     id: string;
     name: string;
+    _count: {
+        trips: number;
+        tripTemplates: number;
+    };
     stops: {
         name: string;
         stopIndex: number;
@@ -47,7 +51,11 @@ export function PopularRoutes() {
                 const response = await api.get("/public/routes");
 
                 const routes = (response.data.data as Option[])
-                    .filter((route) => route.stops.length > 1)
+                    .filter((route) =>
+                        route.stops.length > 1 &&
+                        route._count &&
+                        route._count.trips + route._count.tripTemplates > 0,
+                    )
                     .slice(0, 6);
 
                 const options = await Promise.all(
