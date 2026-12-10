@@ -38,9 +38,7 @@ export default function LoginPage() {
             <section className="flex min-h-screen items-center justify-center px-6 py-12">
                 <div className="w-full max-w-[420px]">
                     <Link to="/login" className="mb-14 inline-flex items-center gap-2">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ff5a1f] text-xl font-bold text-white">
-                            C
-                        </span>
+                        <img src="/logo.png" alt="" aria-hidden="true" className="h-10 w-10 object-contain" />
                         <span className="text-2xl font-bold tracking-tight text-zinc-950">
                             M Fly<span className="text-[#ff5a1f]">.</span>
                         </span>

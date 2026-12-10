@@ -78,9 +78,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
             >
                 <div className="flex h-[76px] items-center justify-between border-b border-white/[0.07] px-6">
                     <div className="flex items-center gap-3">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#ff5a1f] text-lg font-bold">
-                            C
-                        </span>
+                        <img src="/logo.png" alt="" aria-hidden="true" className="h-9 w-9 object-contain rounded-md" />
                         <span className="text-xl font-bold tracking-tight">
                             M Fly<span className="text-[#ff5a1f]">.</span>
                         </span>

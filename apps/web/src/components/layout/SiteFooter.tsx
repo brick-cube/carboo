@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 
 export function SiteFooter() {
@@ -10,8 +11,9 @@ export function SiteFooter() {
                     <div className="max-w-sm">
                         <Link
                             href="/"
-                            className="inline-flex items-center text-[30px] font-bold tracking-[-0.075em] text-white"
+                            className="inline-flex items-center gap-1 text-[30px] font-bold tracking-[-0.075em] text-white"
                         >
+                            <Image src="/logo.png" alt="" width={44} height={44} className="h-10 w-10 object-contain" />
                             M Fly<span className="text-[#ffcd18]">.</span>
                         </Link>
 

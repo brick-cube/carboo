@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
@@ -102,8 +103,9 @@ export default function SiteHeader() {
                     <Link
                         href="/"
                         aria-label="M Fly home"
-                        className={`relative z-50 inline-flex shrink-0 items-center text-[27px] font-bold tracking-[-0.075em] transition-colors duration-300 md:text-[30px] ${logoColor}`}
+                        className={`relative z-50 inline-flex shrink-0 items-center gap-1 text-[27px] font-bold tracking-[-0.075em] transition-colors duration-300 md:text-[30px] ${logoColor}`}
                     >
+                        <Image src="/logo.png" alt="" width={42} height={42} priority className="h-9 w-9 object-contain md:h-10 md:w-10" />
                         M Fly<span className="text-primary">.</span>
                     </Link>
 

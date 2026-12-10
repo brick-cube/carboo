@@ -17,9 +17,7 @@ export default function ForgotPasswordPage() {
         <main className="flex min-h-screen items-center justify-center bg-[#f8f9fb] px-5 py-12">
             <div className="w-full max-w-[430px] rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm sm:p-10">
                 <Link to="/login" className="mb-10 inline-flex items-center gap-2">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#ff5a1f] font-bold text-white">
-                        C
-                    </span>
+                    <img src="/logo.png" alt="" aria-hidden="true" className="h-9 w-9 object-contain" />
                     <span className="text-xl font-bold tracking-tight text-zinc-950">
                         M Fly<span className="text-[#ff5a1f]">.</span>
                     </span>
