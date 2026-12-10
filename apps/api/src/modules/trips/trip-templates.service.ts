@@ -538,7 +538,7 @@ export async function updateTripTemplate(
     if (existing.status !== TripTemplateStatus.ARCHIVED) {
       await ensureVehicleTemplateAvailability(tx, availabilitySchedule, id);
     }
-    return tx.tripTemplate.update({
+    const updatedTemplate = await tx.tripTemplate.update({
       where: { id },
       data: {
         ...(input.name !== undefined ? { name: input.name } : {}),
@@ -579,6 +579,28 @@ export async function updateTripTemplate(
         fares: { orderBy: [{ fromStopIndex: "asc" }, { toStopIndex: "asc" }] },
       },
     });
+
+    // Keep trips materialized from this template aligned with its current fare
+    // rules. BookingSeat rows hold the charged fare snapshot, so existing
+    // bookings and active checkouts retain their original amounts.
+    if (input.fares !== undefined) {
+      const derivedTrips = await tx.trip.findMany({
+        where: { templateId: id },
+        select: { id: true },
+      });
+      const tripFares = mapTemplateFares(input.fares);
+
+      for (const trip of derivedTrips) {
+        await tx.tripFare.deleteMany({ where: { tripId: trip.id } });
+        if (tripFares.length > 0) {
+          await tx.tripFare.createMany({
+            data: tripFares.map((fare) => ({ ...fare, tripId: trip.id })),
+          });
+        }
+      }
+    }
+
+    return updatedTemplate;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 

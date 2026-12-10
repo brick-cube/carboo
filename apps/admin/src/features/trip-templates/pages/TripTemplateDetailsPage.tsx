@@ -152,8 +152,8 @@ export function TripTemplateDetailsPage() {
                     <table className="w-full min-w-[520px] text-left text-sm">
                         <thead className="text-xs text-slate-400 uppercase">
                             <tr>
-                                <th className="pb-2">From index</th>
-                                <th className="pb-2">To index</th>
+                                <th className="pb-2">From stop</th>
+                                <th className="pb-2">To stop</th>
                                 <th className="pb-2">Seat category</th>
                                 <th className="pb-2 text-right">Fare</th>
                             </tr>
@@ -161,8 +161,8 @@ export function TripTemplateDetailsPage() {
                         <tbody className="divide-y divide-slate-100">
                             {t.fares.map((fare, i) => (
                                 <tr key={fare.id ?? i}>
-                                    <td className="py-3">{fare.fromStopIndex + 1}</td>
-                                    <td className="py-3">{fare.toStopIndex + 1}</td>
+                                    <td className="py-3">{stops[fare.fromStopIndex]?.routeStop?.name ?? stops[fare.fromStopIndex]?.name ?? `Stop ${fare.fromStopIndex + 1}`}</td>
+                                    <td className="py-3">{stops[fare.toStopIndex]?.routeStop?.name ?? stops[fare.toStopIndex]?.name ?? `Stop ${fare.toStopIndex + 1}`}</td>
                                     <td className="py-3">{fare.seatType ?? "All seat types"}</td>
                                     <td className="py-3 text-right font-semibold">
                                         {money(fare.amount, fare.currency || "CAD")}

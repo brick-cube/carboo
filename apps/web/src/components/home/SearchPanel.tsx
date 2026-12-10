@@ -84,10 +84,10 @@ export function SearchPanel({
             });
     }, []);
 
-    // Available origins.
+    // Every stop with a later stop on the same route can be a departure.
     const origins = Array.from(
         new Set(
-            routes.filter((route) => route.stops.length > 1).map((route) => route.stops[0]!.name),
+            routes.flatMap((route) => route.stops.slice(0, -1).map((stop) => stop.name)),
         ),
     );
 
@@ -98,9 +98,15 @@ export function SearchPanel({
         return Array.from(
             new Set(
                 routes
-                    .filter((route) => route.stops[0]?.name === origin)
-                    .flatMap((route) => route.stops.slice(1).map((stop) => stop.name))
-                    .filter((stop) => stop !== origin),
+                    .flatMap((route) => {
+                        const originIndexes = route.stops
+                            .map((stop, index) => (stop.name === origin ? index : -1))
+                            .filter((index) => index >= 0 && index < route.stops.length - 1);
+
+                        return originIndexes.flatMap((index) =>
+                            route.stops.slice(index + 1).map((stop) => stop.name),
+                        );
+                    }),
             ),
         );
     }

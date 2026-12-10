@@ -131,7 +131,7 @@ export default function SiteHeader() {
 
                         <Link
                             href="/trips"
-                            className="group bg-primary hover:bg-primary-hover inline-flex h-[46px] items-center justify-center gap-3 rounded-full px-6 text-[13px] font-bold text-[#111111] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(255,205,24,0.18)]"
+                            className="group bg-primary hover:bg-primary-hover inline-flex h-[46px] items-center justify-center gap-3 rounded-full px-6 text-[13px] font-bold text-black shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(255,205,24,0.18)]"
                         >
                             Find a ride
                             <span className="bg-background/10 flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-300 group-hover:rotate-45">

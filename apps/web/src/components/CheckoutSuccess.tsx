@@ -143,14 +143,14 @@ export function CheckoutSuccess({ sessionId }: { sessionId: string }) {
                     ) : (
                         <button
                             onClick={() => location.reload()}
-                            className="bg-primary text-background hover:bg-primary-hover inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition"
+                            className="bg-primary text-background hover:bg-primary-hover inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition"
                         >
                             Refresh status <ArrowRight size={16} />
                         </button>
                     )}
                     <Link
                         href="/trips"
-                        className="border-border text-foreground hover:border-primary/50 hover:text-primary inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-semibold transition"
+                        className="border-border text-foreground hover:border-primary/50 hover:text-primary inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition"
                     >
                         <ArrowLeft size={15} /> Back to trips
                     </Link>

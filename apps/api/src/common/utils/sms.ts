@@ -27,7 +27,17 @@ export async function sendSms(to: string, body: string) {
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) {
-      logger.error({ statusCode: response.status }, "Twilio SMS delivery failed");
+      const errorDetails = await response.json().catch(() => null) as {
+        code?: number;
+        message?: string;
+        more_info?: string;
+      } | null;
+      logger.error({
+        statusCode: response.status,
+        twilioCode: errorDetails?.code,
+        twilioMessage: errorDetails?.message,
+        moreInfo: errorDetails?.more_info,
+      }, "Twilio SMS delivery failed");
       return false;
     }
     const result = await response.json() as { sid?: string; status?: string };
