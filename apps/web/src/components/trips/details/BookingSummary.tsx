@@ -8,6 +8,7 @@ import type { BaggageOption, Hold, Seat, Trip } from "./trip-detail.types";
 import { formatSeatType } from "./trip-detail.types";
 import BookingConfirmation from "./BookingConfirmation";
 import { formatCad } from "@/lib/currency";
+import { getTripSegmentTimes } from "./trip-times";
 
 type Props = {
     trip: Trip;
@@ -49,11 +50,14 @@ export default function BookingSummary({
 
     const money = (n: number) => formatCad(n);
 
-    const date = trip.startsAt
+    const segmentTimes = getTripSegmentTimes(trip, fromIndex, toIndex);
+    const segmentStartTimestamp = segmentTimes.startsAt?.toISOString();
+    const segmentEndTimestamp = segmentTimes.endsAt?.toISOString();
+    const date = segmentStartTimestamp
         ? new Intl.DateTimeFormat("en-CA", {
               dateStyle: "medium",
               timeZone: trip.timeZone,
-          }).format(new Date(trip.startsAt))
+          }).format(new Date(segmentStartTimestamp))
         : (trip.date ?? "");
 
     const formatTripTime = (timestamp?: string, clock?: string) => {
@@ -71,8 +75,8 @@ export default function BookingSummary({
             timeZone: timestamp ? trip.timeZone : "UTC",
         }).format(value);
     };
-    const start = formatTripTime(trip.startsAt, trip.departureTime);
-    const end = formatTripTime(trip.endsAt, trip.arrivalTime);
+    const start = formatTripTime(segmentStartTimestamp, trip.departureTime);
+    const end = formatTripTime(segmentEndTimestamp, trip.arrivalTime);
 
     /*
      * Countdown timer

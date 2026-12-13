@@ -1,5 +1,6 @@
 import { ArrowRight, CalendarDays, CarFront, Clock3, Users } from "lucide-react";
 import type { Trip } from "./trip-detail.types";
+import { getTripSegmentTimes } from "./trip-times";
 
 type Props = {
     trip: Trip;
@@ -16,9 +17,12 @@ export default function TripHeader({
     passengerCount,
     availableSeatCount,
 }: Props) {
-    const date = trip.startsAt
+    const segmentTimes = getTripSegmentTimes(trip, fromIndex, toIndex);
+    const departureTimestamp = segmentTimes.startsAt?.toISOString();
+    const arrivalTimestamp = segmentTimes.endsAt?.toISOString();
+    const date = departureTimestamp
         ? new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeZone: trip.timeZone }).format(
-              new Date(trip.startsAt),
+              new Date(departureTimestamp),
           )
         : (trip.date ?? "");
     const time = (value?: string, fallback?: string) => {
@@ -35,8 +39,8 @@ export default function TripHeader({
             timeZone: clockMatch ? "UTC" : trip.timeZone,
         }).format(date);
     };
-    const departure = time(trip.startsAt, trip.departureTime);
-    const arrival = time(trip.endsAt, trip.arrivalTime);
+    const departure = time(departureTimestamp, trip.departureTime);
+    const arrival = time(arrivalTimestamp, trip.arrivalTime);
     const image = Array.isArray(trip.vehicle.images)
         ? trip.vehicle.images.find((item): item is string => typeof item === "string")
         : undefined;

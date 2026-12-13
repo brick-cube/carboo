@@ -28,6 +28,39 @@ function isScheduled(template: { recurrenceType: string; weekdays: number[]; sta
 
 const normalize = (value: string) => value.trim().toLocaleLowerCase("en-CA");
 
+type StopTiming = {
+  arrivalOffsetMinutes?: number | null;
+  departureOffsetMinutes?: number | null;
+  pickupSchedules?: unknown;
+  scheduledArrivalAt?: Date | null;
+  scheduledDepartureAt?: Date | null;
+};
+
+function stopTimeFromTripStart(
+  tripStart: Date,
+  stop: StopTiming | undefined,
+  direction: "arrival" | "departure",
+  fallback: Date,
+) {
+  if (!stop) return fallback;
+  const offsetKey = direction === "arrival" ? "arrivalOffsetMinutes" : "departureOffsetMinutes";
+  const firstPickup = Array.isArray(stop.pickupSchedules)
+    ? stop.pickupSchedules[0]
+    : undefined;
+  const pickupOffset = firstPickup && typeof firstPickup === "object" && !Array.isArray(firstPickup)
+    ? (firstPickup as Record<string, unknown>)[offsetKey]
+    : undefined;
+  const offset = typeof pickupOffset === "number"
+    ? pickupOffset
+    : stop[offsetKey];
+  if (typeof offset === "number" && Number.isFinite(offset)) {
+    return new Date(tripStart.getTime() + offset * 60_000);
+  }
+
+  const scheduled = direction === "arrival" ? stop.scheduledArrivalAt : stop.scheduledDepartureAt;
+  return scheduled ?? fallback;
+}
+
 export async function getPublicRoutes() {
   const routes = await prisma.route.findMany({
     where: { status: "ACTIVE" },
@@ -78,7 +111,9 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
     });
     const availableSeats = Math.min(...seatsPerSegment);
     if (availableSeats < input.passengers) continue;
-    results.push({ id: trip.id, kind: "trip", tripId: trip.id, routeId: trip.route?.id, routeName: trip.route?.name, vehicleName: trip.vehicle.name, vehicleType: trip.vehicle.vehicleType, vehicleImage: Array.isArray(trip.vehicle.images) ? trip.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt: trip.startsAt, endsAt: trip.endsAt, timeZone: trip.timeZone, fromStop: trip.stops[route.fromIndex]?.name, toStop: trip.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: defaultFare?.currency ?? matchingFares[0]?.currency ?? "CAD", availableSeats, passengers: input.passengers, status: trip.status, templateId: trip.templateId });
+    const segmentStartsAt = stopTimeFromTripStart(trip.startsAt, trip.stops[route.fromIndex], "departure", trip.startsAt);
+    const segmentEndsAt = stopTimeFromTripStart(trip.startsAt, trip.stops[route.toIndex], "arrival", trip.endsAt);
+    results.push({ id: trip.id, kind: "trip", tripId: trip.id, routeId: trip.route?.id, routeName: trip.route?.name, vehicleName: trip.vehicle.name, vehicleType: trip.vehicle.vehicleType, vehicleImage: Array.isArray(trip.vehicle.images) ? trip.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt: segmentStartsAt, endsAt: segmentEndsAt, timeZone: trip.timeZone, fromStop: trip.stops[route.fromIndex]?.name, toStop: trip.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: defaultFare?.currency ?? matchingFares[0]?.currency ?? "CAD", availableSeats, passengers: input.passengers, status: trip.status, templateId: trip.templateId });
   }
 
   for (const template of templates) {
@@ -107,7 +142,9 @@ export async function searchPublicTrips(input: { date: string; from: string; to:
       trip.endsAt > startsAt,
     );
     if (vehicleConflict) continue;
-    results.push({ id: `template:${template.id}:${input.date}`, kind: "template", templateId: template.id, date: input.date, routeId: template.route.id, routeName: template.route.name, vehicleName: template.vehicle.name, vehicleType: template.vehicle.vehicleType, vehicleImage: Array.isArray(template.vehicle.images) ? template.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt, endsAt, timeZone: template.timeZone, fromStop: template.stops[route.fromIndex]?.name, toStop: template.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: defaultFare?.currency ?? matchingFares[0]?.currency ?? template.defaultCurrency, availableSeats: template.vehicle.seats.length, passengers: input.passengers, status: "SCHEDULED" });
+    const segmentStartsAt = stopTimeFromTripStart(startsAt, template.stops[route.fromIndex], "departure", startsAt);
+    const segmentEndsAt = stopTimeFromTripStart(startsAt, template.stops[route.toIndex], "arrival", endsAt);
+    results.push({ id: `template:${template.id}:${input.date}`, kind: "template", templateId: template.id, date: input.date, routeId: template.route.id, routeName: template.route.name, vehicleName: template.vehicle.name, vehicleType: template.vehicle.vehicleType, vehicleImage: Array.isArray(template.vehicle.images) ? template.vehicle.images.find((image): image is string => typeof image === "string") ?? null : null, startsAt: segmentStartsAt, endsAt: segmentEndsAt, timeZone: template.timeZone, fromStop: template.stops[route.fromIndex]?.name, toStop: template.stops[route.toIndex]?.name, fromStopIndex: route.fromIndex, toStopIndex: route.toIndex, fare, currency: defaultFare?.currency ?? matchingFares[0]?.currency ?? template.defaultCurrency, availableSeats: template.vehicle.seats.length, passengers: input.passengers, status: "SCHEDULED" });
   }
 
   // Relevance first, then predictable departure order. Never return arbitrary/random listings.
@@ -127,6 +164,13 @@ export async function getPublicTripDetails(id: string) {
       // Once a customer materializes this template date, expose its live seat
       // segments to every other customer viewing the same template URL.
       const expectedStartsAt = localDateTimeToUtc(date, template.departureTime, template.timeZone);
+      const expectedArrivalDate = new Date(`${date}T00:00:00.000Z`);
+      expectedArrivalDate.setUTCDate(expectedArrivalDate.getUTCDate() + template.arrivalDayOffset);
+      const expectedEndsAt = localDateTimeToUtc(
+        expectedArrivalDate.toISOString().slice(0, 10),
+        template.arrivalTime,
+        template.timeZone,
+      );
       const materializedTrip = await prisma.trip.findFirst({
         where: {
           templateId,
@@ -141,7 +185,7 @@ export async function getPublicTripDetails(id: string) {
 
       return materializedTrip
         ? { ...materializedTrip, kind: "trip" as const }
-        : { ...template, date, kind: "template" as const };
+        : { ...template, date, startsAt: expectedStartsAt, endsAt: expectedEndsAt, kind: "template" as const };
     });
   }
   return prisma.trip.findFirst({
