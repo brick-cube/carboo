@@ -30,6 +30,12 @@ function isPublicDiscoveryRequest(config: { method?: string; url?: string }) {
 api.interceptors.request.use((config) => {
     if (isPublicDiscoveryRequest(config)) {
         delete config.headers.Authorization;
+        // Public discovery data does not use cookies or custom client headers.
+        // Keeping these off makes the GET a simple cross-origin request, which
+        // avoids unnecessary CORS preflights in Safari's standalone PWA mode.
+        config.headers.delete("Content-Type");
+        config.headers.delete("X-Carboo-Client");
+        config.withCredentials = false;
         return config;
     }
 

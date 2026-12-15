@@ -89,6 +89,12 @@ button:disabled {
     outline-offset: 3px;
 }
 
+.custom-select-search-field:focus,
+.custom-select-search-field:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
 /* ========================================
    SCROLLBAR
 ======================================== */

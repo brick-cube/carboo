@@ -197,7 +197,7 @@ export function CustomSelect(props: CustomSelectProps) {
                         <X size={19} />
                     </button>
                 </div>}
-                <div className={`border-border bg-background focus-within:border-primary flex h-10 items-center gap-2.5 rounded-lg border px-3 transition-colors ${mobileDarkDropdown ? "mobile-dark-search-input" : ""}`}>
+                <div className={`custom-select-search border-border bg-background flex h-10 items-center gap-2.5 rounded-lg border px-3 transition-colors ${mobileDarkDropdown ? "mobile-dark-search-input" : ""}`}>
                     <Search size={15} className="text-muted shrink-0" />
 
                     <input
@@ -206,7 +206,7 @@ export function CustomSelect(props: CustomSelectProps) {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder={`Search ${label.toLowerCase()}...`}
-                        className="text-foreground placeholder:text-muted h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none"
+                        className="custom-select-search-field text-foreground placeholder:text-muted h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none focus:outline-none focus-visible:outline-none focus:ring-0"
                     />
 
                     {search && (

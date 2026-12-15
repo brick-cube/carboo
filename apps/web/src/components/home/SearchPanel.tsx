@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, RotateCw } from "lucide-react";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import api from "@/lib/api";
 
@@ -36,6 +36,8 @@ export function SearchPanel({
 
     const [routes, setRoutes] = useState<RouteOption[]>([]);
     const [routesLoaded, setRoutesLoaded] = useState(false);
+    const [routesError, setRoutesError] = useState(false);
+    const [routesAttempt, setRoutesAttempt] = useState(0);
     const [from, setFrom] = useState("");
     const [to, setTo] = useState("");
     const [date, setDate] = useState("");
@@ -67,8 +69,12 @@ export function SearchPanel({
 
     // Fetch routes without automatically selecting any route.
     useEffect(() => {
+        let active = true;
+        setRoutesLoaded(false);
+        setRoutesError(false);
         api.get("/public/routes")
             .then((response) => {
+                if (!active) return;
                 const data = response.data.data as RouteOption[];
 
                 const orderedRoutes = data.map((route) => ({
@@ -80,9 +86,15 @@ export function SearchPanel({
                 setRoutesLoaded(true);
             })
             .catch(() => {
+                if (!active) return;
                 setRoutes([]);
+                setRoutesError(true);
+                setRoutesLoaded(true);
             });
-    }, []);
+        return () => {
+            active = false;
+        };
+    }, [routesAttempt]);
 
     // Every stop with a later stop on the same route can be a departure.
     const origins = Array.from(
@@ -187,6 +199,18 @@ export function SearchPanel({
                     : "grid-cols-1 min-[360px]:grid-cols-2 gap-3 lg:grid-cols-[1.1fr_1.1fr_1fr_0.85fr_auto] lg:gap-0"
             }`}
         >
+            {routesError && (
+                <div className="col-span-full flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted" role="status">
+                    <span>Couldn’t load route locations. Check your connection and try again.</span>
+                    <button
+                        type="button"
+                        onClick={() => setRoutesAttempt((attempt) => attempt + 1)}
+                        className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-primary"
+                    >
+                        <RotateCw size={13} /> Retry
+                    </button>
+                </div>
+            )}
             {/* Departure */}
             <div className="min-w-[145px] lg:pr-4">
                 <CustomSelect
